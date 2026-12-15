@@ -1,0 +1,17 @@
+{
+  "name": "AEP Tonstudio Lite",
+  "short_name": "Tonstudio",
+  "description": "Gitarre und Gesang aufnehmen, bearbeiten, mischen – auf Tablet und Handy.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f7fd",
+  "theme_color": "#18285a",
+  "lang": "de",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#18285a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>AEP Tonstudio Lite</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><b>AEP Tonstudio Lite</b> <span id="stand"></span></div>
+    <button id="projBtn" class="pill dark">Song ▾</button>
+    <div class="grow"></div>
+    <button id="micBtn" class="pill dark small" title="Mikrofon">🎤 –</button>
+    <button id="helpBtn" class="pill dark small">? Tipps</button>
+    <button id="setBtn" class="pill dark small">⚙</button>
+  </header>
+
+  <section id="status">
+    <div class="timebox"><div id="time">1 · 1</div><div id="time2">0:00,0</div><div id="tlen">von 0:00</div></div>
+    <div class="grp">
+      <div class="row">
+        <button id="bpmDn" class="pill sq">−</button><button id="bpm" class="pill wide">90 BPM</button><button id="bpmUp" class="pill sq">+</button>
+        <button id="sig" class="pill">4/4 ▾</button><button id="key" class="pill">Tonart – ▾</button>
+      </div>
+      <div class="row">
+        <button id="ci" class="pill tog">Vorzähler</button><button id="met" class="pill tog">Metronom</button><button id="metSnd" class="pill">Kick ▾</button>
+        <label class="vol"><input id="metVol" type="range" min="-48" max="6" step="0.5" value="-4"><span id="metVolT">−4 dB</span></label>
+      </div>
+    </div>
+    <div class="meterbox"><div id="meter"><div id="meterBar"></div></div><div id="meterT">Mikrofon</div></div>
+  </section>
+
+  <section id="waveWrap">
+    <canvas id="cv"></canvas>
+    <div id="laneUi"></div>
+  </section>
+
+  <section id="tools">
+    <div class="trow" id="row1"></div>
+    <div class="trow" id="row2"></div>
+  </section>
+
+  <div id="msg">Willkommen! Tippe auf ⏺ zum Aufnehmen. Unten rechts: Mixdown.</div>
+
+  <footer id="transport">
+    <button id="tGear" class="round s">⚙</button>
+    <button id="tRew" class="round s">⏮</button>
+    <button id="tPlay" class="round m">▶</button>
+    <button id="tRec" class="round l rec">⏺</button>
+    <button id="tStop" class="round m">⏹</button>
+    <button id="tFwd" class="round s">⏭</button>
+    <button id="tLoop" class="round s">🔁</button>
+    <button id="tIns" class="round s ins" title="An der Cursor-Stelle einfügen">⤵</button>
+    <button id="tSave" class="round s" title="Speichern / Exportieren">💾</button>
+    <button id="tMix" class="round mix">Mixdown</button>
+  </footer>
+</div>
+
+<div id="overlay" class="hidden"></div>
+<div id="menu" class="hidden"></div>
+<div id="panel" class="hidden"></div>
+<input type="file" id="fileIn" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac" class="hidden">
+
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/edit.js"></script>
+<script src="js/fxpanel.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
