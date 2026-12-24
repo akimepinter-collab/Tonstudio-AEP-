@@ -1,0 +1,65 @@
+from reportlab.lib.pagesizes import A4
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.colors import HexColor
+from reportlab.lib.units import mm
+import sys
+D='/usr/share/fonts/truetype/dejavu/'
+pdfmetrics.registerFont(TTFont('DV', D+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('DVB', D+'DejaVuSans-Bold.ttf'))
+from reportlab.pdfbase.pdfmetrics import registerFontFamily; registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
+STAND='Stand 24.12.2026, 13:05'
+N=ParagraphStyle('n', fontName='DV', fontSize=10.3, leading=14.2, spaceAfter=4, textColor=HexColor('#1b2540'))
+B=ParagraphStyle('b', parent=N, leftIndent=12, bulletIndent=2)
+H=ParagraphStyle('h', fontName='DVB', fontSize=14, leading=18, spaceBefore=10, spaceAfter=5, textColor=HexColor('#2b56c6'))
+T=ParagraphStyle('t', fontName='DVB', fontSize=21, leading=26, spaceAfter=4, textColor=HexColor('#18285a'))
+S=ParagraphStyle('s', parent=N, fontSize=11, textColor=HexColor('#6c7894'), spaceAfter=10)
+st=[]
+def h(t): st.append(Paragraph(t,H))
+def p(t): st.append(Paragraph(t,N))
+def b(t): st.append(Paragraph(t,B,bulletText='•'))
+st.append(Paragraph('AEP Tonstudio Lite – Web-App',T))
+st.append(Paragraph('Für den Windows-Laptop, das Tablet und das Handy · '+STAND,S))
+p('Das Tonstudio läuft im Browser (Chrome oder Edge) und lässt sich wie ein normales Programm installieren. Danach startet es mit eigenem Symbol, im eigenen Fenster und auch ohne Internet. Die Adresse:')
+p('<b>https://akimepinter-collab.github.io/Tonstudio-AEP-/</b>')
+p('Der komplette Programm-Code liegt sicher auf deinem GitHub-Konto (Projekt „Tonstudio-AEP-“). Neue Versionen lade ich dort hoch; die App holt sie sich beim nächsten Öffnen mit Internet von selbst. Deine Songs bleiben dabei erhalten.')
+h('1. Auf dem Windows-Laptop installieren')
+b('Chrome (oder Edge) öffnen und die Adresse oben eingeben.')
+b('Rechts in der Adresszeile auf das Symbol „App installieren“ klicken (Bildschirm mit Pfeil) – oder Menü ⋮ › „Streamen, speichern und teilen“ › „Seite als App installieren“. Bei Edge: Menü … › „Apps“ › „Diese Website als App installieren“.')
+b('Danach liegt „AEP Tonstudio Lite“ im Startmenü und auf Wunsch in der Taskleiste. Immer darüber starten.')
+b('Beim ersten Aufnehmen fragt der Browser nach dem Mikrofon: „Zulassen“. Unter ⚙ das RØDE-Mikrofon auswählen.')
+b('Einmal unter ⚙ „Verzögerung messen“ (Kopfhörer ab, Lautsprecher mittel laut, still sein – es klickt sechsmal). Danach liegt jede Aufnahme genau auf dem Metronom.')
+p('Auf Tablet/Handy: Adresse in Chrome öffnen › Menü ⋮ › „App installieren“.')
+p('<b>Wichtig:</b> Kopfhörer mit Kabel benutzen. Bluetooth hat zu viel Verzögerung.')
+h('2. Aufnehmen')
+b('Spur anklicken (Gesang oben, Gitarre unten), dann den roten Knopf ●. Nochmal ● oder ■ = fertig. ▶ während der Aufnahme = fertig und gleich anhören.')
+b('Das Mikrofon wird unverändert aufgenommen (kein EQ, kein Limiter). Erst <b>nach</b> der Aufnahme wird die Spur automatisch so angehoben, dass die lauteste Stelle bei <b>−6 dB</b> liegt – nur die Lautstärke, der Klang bleibt gleich. Das gilt für die ganze Spur, damit alte und neue Teile gleich laut bleiben. Abschaltbar unter ⚙.')
+b('Zeigt der Pegel „ÜBERSTEUERT“, das Mikrofon leiser stellen.')
+h('3. Versprochen? Ab einer Stelle neu aufnehmen')
+b('In die Welle genau an die Stelle klicken – der Cursor steht stufenlos dort, wo du klickst (für ganz feines Ansetzen vorher hineinzoomen).')
+b('Den roten Knopf ● drücken. Es kommt <b>immer ein Takt Vorzähler</b>; dabei hörst du deine Aufnahme bis zu dieser Stelle. Dann weitersprechen oder -spielen.')
+b('Alles <b>vor</b> der Stelle bleibt, alles <b>dahinter</b> wird durch das Neue ersetzt. ↶ Zurück holt die alte Fassung zurück.')
+b('Der lila Knopf (Einfügen) schiebt das Neue dagegen dazwischen – der alte Rest bleibt hinten dran.')
+b('Mit eingeschaltetem Metronom beginnt beides auf der 1 des Takts, ohne Metronom genau an der geklickten Stelle. Steht der Cursor ganz am Anfang, ist es eine komplett neue Aufnahme (mit Rückfrage).')
+h('4. Welle, Markieren, Scrollen')
+b('<b>Markieren:</b> linke Maustaste gedrückt halten und seitlich ziehen (am Tablet: mit dem Finger). Umschalt+Klick markiert vom Cursor bis zur Klick-Stelle. Dann z. B. Entf-Taste oder „Löschen“, „Ausschneiden“, „Stille“ …')
+b('„Raster ▾“ gilt nur fürs Markieren und steht ab Werk auf „aus“ (stufenlos). Für Musik kann man es auf Takt, Viertel usw. stellen.')
+b('<b>Scrollbalken</b> unter den Spuren: ziehen = durch die Aufnahme fahren, daneben klicken = dorthin springen. Bei Aufnahme und Wiedergabe läuft die Ansicht mit.')
+b('Mausrad = Zoom, Umschalt+Mausrad = verschieben, „Zoom +/−“, „Alles“, „Auswahl“. Am Tablet: zwei Finger.')
+b('Leertaste = Abspielen/Pause, R = Aufnahme, Strg+Z / Strg+Y = Zurück/Vor.')
+h('5. Effekte')
+p('Spur-Knöpfe: M = stumm, FX = Effekte an/aus, ▾ = Effekt-Fenster, −/+ = Lautstärke, × = Spur leeren. Kette: Equalizer › Spitzen-Fänger › Wärme › Delay › Hall. Mit und ohne Effekte kommt die Spur immer gleich laut heraus – nur der Klang ändert sich. Presets ▾: eigene Einstellungen speichern; Vorlagen „Gesang – warm &amp; sonor“, „Sprache / Hörbuch“, „Akustikgitarre“.')
+h('6. Speichern – automatisch fertig gemastert')
+p('Der Speichern-Knopf (Diskette, oder „Datei ▾“) mastert die Aufnahme automatisch passend zur Art der Spur – mit den Effekten, wie du sie hörst:')
+b('<b>Hörbuch</b> (Vorlage „Sprache / Hörbuch“) nach den Vorgaben von ACX/Audible: Lautheit um −20 LUFS, RMS sicher zwischen −23 und −18 dB, Spitzen höchstens −3 dB, Grundrauschen unter −60 dB (nur in den Sprechpausen sanft abgesenkt, keine harte Rauschunterdrückung), Rumpeln unter 70 Hz weg, 0,75 s Raumton am Anfang und 2 s am Ende. Ergebnis: <b>MP3 192 kbit/s CBR, 44,1 kHz</b> (Mono bei einem Mikrofon) als Abgabe-Datei, dazu ein WAV-Master (24 Bit, 44,1 kHz). Ein Fenster zeigt alle Messwerte mit ✓ bzw. ⚠.')
+b('<b>Gesang / Instrument</b>: Spotify-Niveau <b>−14 LUFS, höchstens −1,0 dBTP</b>, als WAV 24 Bit, WAV 16 Bit oder MP3 320.')
+b('Die Art steht im Speichern-Menü; ändern unter „Art fürs Mastering ändern“ oder Effekte ▾ › Presets ganz unten. Eigene Presets merken sich die Art.')
+b('„Ohne Mastering“ speichert die Spur so, wie sie klingt. „Mixdown“ (grün) mischt Gitarre und Gesang mit Balance und Wärme fertig (−14 LUFS).')
+p('Die Dateien landen im Download-Ordner. Wichtige Songs zusätzlich so sichern – die Songs selbst liegen im Speicher des Browsers auf diesem Gerät (Song ▾ oben: neu, öffnen, umbenennen, löschen).')
+h('7. Was ich nicht testen konnte')
+p('Getestet habe ich in Chrome mit einem künstlichen Test-Mikrofon und mit einer echten Sprachaufnahme: Aufnehmen, Neu-ab-hier, −6 dB, Markieren, Scrollbalken, Löschen, beide Masterings (Werte mit ffmpeg nachgemessen). Nicht testen konnte ich ein echtes Mikrofon, echte Kopfhörer und die Verzögerung auf deinem Laptop.')
+def foot(c, d):
+    c.saveState(); c.setFont('DV', 8); c.setFillColor(HexColor('#6c7894')); c.drawString(18*mm, 10*mm, 'AEP Tonstudio Lite – Web-App · '+STAND); c.restoreState()
+doc=SimpleDocTemplate(sys.argv[1], pagesize=A4, leftMargin=18*mm, rightMargin=18*mm, topMargin=16*mm, bottomMargin=18*mm, title='AEP Tonstudio Lite – Web-App')
+doc.build(st, onFirstPage=foot, onLaterPages=foot)

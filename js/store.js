@@ -1,6 +1,6 @@
 /* Zustand, Einstellungen, Song-Speicher (IndexedDB), Rueckgaengig, Rechen-Worker. */
 'use strict';
-const STAND = 'Stand 15.12. 09:29';
+const STAND = 'Stand 24.12. 13:05';
 const SR = 48000;
 const TRK = [{ name: 'Gitarre', col: '#e2832a', bg: '#fdeedd' }, { name: 'Gesang', col: '#159a9c', bg: '#dff4f3' }];
 const SIG_BEATS = [4, 3, 6, 2], SIG_N = ['4/4', '3/4', '6/8', '2/4'];
@@ -11,12 +11,14 @@ const MET_SND = ['Bassdrum', 'Holz', 'Klick', 'Kick knackig'];
 const FADE_IN = 0.5, FADE_OUT = 1.5;
 
 /* ---------- Einstellungen (pro Geraet) ---------- */
-const SET = Object.assign({ countIn: 1, met: 0, metSnd: 3, metDb: -4, fade: 1, hpHint: 1, autoAlign: 1, declick: 1, snap: 1, qGrid: 1, qStr: 1, qDir: 0, qHuman: 1,
-  latMs: null, latExtra: 0, micId: '', wake: 1, both: 0, lastProject: null, userPresets: {} }, JSON.parse(localStorage.getItem('aepLite.set') || '{}'));
+const SET = Object.assign({ countIn: 1, met: 0, metSnd: 3, metDb: -4, fade: 1, hpHint: 1, autoAlign: 1, declick: 1, snap: 0, qGrid: 1, qStr: 1, qDir: 0, qHuman: 1,
+  latMs: null, latExtra: 0, micId: '', wake: 1, both: 0, lastProject: null, userPresets: {}, presetKind: {}, autoNorm: 1 }, JSON.parse(localStorage.getItem('aepLite.set') || '{}'));
+if (!SET.snapFree) { SET.snap = 0; SET.snapFree = 1; }   /* 24.12.: Markieren standardmaessig stufenlos (Raster aus) */
 function saveSet() { try { localStorage.setItem('aepLite.set', JSON.stringify(SET)); } catch (e) { } }
 
 /* ---------- Song (Projekt) ---------- */
-function newTrack(i) { return { L: null, R: null, gainDb: 0, mute: 0, fxOn: 0, fx: null, ver: 0, ref: -18, mk: 0, calOk: false }; }
+function newTrack(i) { return { L: null, R: null, gainDb: 0, mute: 0, fxOn: 0, fx: null, ver: 0, ref: -18, mk: 0, calOk: false, kind: i === 1 ? 1 : 0 }; }   /* kind: Mastering beim Speichern – 0 Instrument, 1 Gesang, 2 Hoerbuch */
+const KIND_N = ['Instrument (Spotify)', 'Gesang (Spotify)', 'Hörbuch (ACX)'];
 const P = { id: null, name: 'Mein Song', bpm: 90, sig: 0, key: 0, t: [newTrack(0), newTrack(1)], created: Date.now() };
 const V = { cur: 1, pos: 0, selA: -1, selB: -1, v0: 0, span: 30, state: 'stop', loop: 0, clip: null, playEnd: 0 };   /* Ansicht */
 
@@ -44,7 +46,7 @@ const DB = { db: null,
   delMeta(id) { return this.req(this.tx('projects', 'readwrite').delete(id)); },
 };
 function projMeta() { return { id: P.id, name: P.name, bpm: P.bpm, sig: P.sig, key: P.key, created: P.created, changed: Date.now(),
-  t: P.t.map(t => ({ gainDb: t.gainDb, mute: t.mute, fxOn: t.fxOn, fx: t.fx, len: t.L ? t.L.length : 0, ver: t.ver })) }; }
+  t: P.t.map(t => ({ gainDb: t.gainDb, mute: t.mute, fxOn: t.fxOn, fx: t.fx, len: t.L ? t.L.length : 0, ver: t.ver, kind: t.kind })) }; }
 let saveTimer = null, savedVer = [-1, -1];
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 700); }
 async function saveNow() {
@@ -58,7 +60,8 @@ async function saveNow() {
 async function loadProject(id) {
   const m = await DB.getMeta(id); if (!m) return false;
   Object.assign(P, { id: m.id, name: m.name, bpm: m.bpm, sig: m.sig, key: m.key, created: m.created });
-  for (let i = 0; i < 2; i++) { const mt = m.t[i] || {}; const t = newTrack(i); Object.assign(t, { gainDb: mt.gainDb || 0, mute: mt.mute || 0, fxOn: mt.fxOn || 0, fx: mt.fx || null, ver: (mt.ver || 0) + 1 });
+  for (let i = 0; i < 2; i++) { const mt = m.t[i] || {}; const t = newTrack(i); Object.assign(t, { gainDb: mt.gainDb || 0, mute: mt.mute || 0, fxOn: mt.fxOn || 0, fx: mt.fx || null, ver: (mt.ver || 0) + 1, kind: mt.kind >= 0 && mt.kind <= 2 ? mt.kind : (i === 1 ? 1 : 0) });
+    if (mt.kind == null && t.fx && typeof E !== 'undefined' && E.core) { try { const q = E.core.preset(2, t.fx.bpm); if (JSON.stringify(q.bands) === JSON.stringify(t.fx.bands) && !t.fx.rvOn) t.kind = 2; } catch (e) { } }   /* aeltere Songs: Sprach-Vorlage erkennen */
     const a = await DB.getAudio(id + '/' + i); if (a && a.L) { t.L = a.L; t.R = a.R || a.L; }
     P.t[i] = t; }
   savedVer = [P.t[0].ver, P.t[1].ver]; SET.lastProject = id; saveSet(); undoClear(); return true;

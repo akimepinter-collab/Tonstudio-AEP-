@@ -131,3 +131,8 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; }
   #panel { inset:1vh 1vw; } #eqBox { height:46vh; min-height:140px; }
 }
 @media (max-width:620px) and (min-height:521px) { #transport { gap:7px; } }
+
+.dlg table.mt { border-collapse:collapse; font-size:14px; margin:4px 0 8px; }
+.dlg table.mt td { padding:3px 10px 3px 0; vertical-align:top; }
+.dlg table.mt td:first-child { color:var(--mute); }
+.dlg .warnp { background:#fff7e8; border:1px solid #e9a43a; border-radius:8px; padding:6px 9px; font-size:13.5px; }

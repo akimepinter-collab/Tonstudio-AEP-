@@ -1,6 +1,6 @@
 /* Rechen-Worker: alles Schwere (Effekte einmessen, Mixdown, Quantisieren, Klick entfernen, Gitarre reparieren,
  * Gesang stimmen, WAV/MP3 erzeugen) laeuft hier, damit die Bedienung fluessig bleibt. */
-importScripts('core.js');
+importScripts('core.js', 'master.js');
 let C = null; const SR = 48000;
 let lameOk = false;
 function mp3Lib() { if (!lameOk) { importScripts('lame.min.js'); lameOk = true; } }
@@ -47,7 +47,50 @@ function renderTrack(t, n) {
   return p;
 }
 
+/* verschachteltes Audio (beliebige Abtastrate, 1 oder 2 Kanaele) als WAV */
+function wavI(x, sr, ch, bits) {
+  const n = x.length / 2, bps = bits / 8, data = n * ch * bps, buf = new ArrayBuffer(44 + data), d = new DataView(buf), u8 = new Uint8Array(buf);
+  const S = (o, s) => { for (let i = 0; i < s.length; i++) d.setUint8(o + i, s.charCodeAt(i)); };
+  S(0, 'RIFF'); d.setUint32(4, 36 + data, true); S(8, 'WAVE'); S(12, 'fmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, ch, true);
+  d.setUint32(24, sr, true); d.setUint32(28, sr * ch * bps, true); d.setUint16(32, ch * bps, true); d.setUint16(34, bits, true); S(36, 'data'); d.setUint32(40, data, true);
+  let o = 44, rnd = 12345;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) {
+    let v = ch === 1 ? (x[i * 2] + x[i * 2 + 1]) * 0.5 : x[i * 2 + c]; if (v > 1) v = 1; if (v < -1) v = -1;
+    if (bits === 24) { const q = Math.round(v * 8388607); u8[o] = q & 255; u8[o + 1] = (q >> 8) & 255; u8[o + 2] = (q >> 16) & 255; o += 3; }
+    else { rnd = (rnd * 1103515245 + 12345) >>> 0; const r1 = (rnd >>> 8) / 16777216; rnd = (rnd * 1103515245 + 12345) >>> 0; const r2 = (rnd >>> 8) / 16777216;
+      let q = Math.round(v * 32767 + (r1 - r2)); if (q > 32767) q = 32767; if (q < -32768) q = -32768; d.setInt16(o, q, true); o += 2; } }
+  return buf;
+}
+function mp3I(x, sr, ch, kbps) {   /* MP3 mit fester Bitrate (CBR) */
+  mp3Lib(); const enc = new lamejs.Mp3Encoder(ch, sr, kbps); const n = x.length / 2, B = 1152, parts = []; const a = new Int16Array(B), b = new Int16Array(B); let rnd = 777;
+  const q = v => { rnd = (rnd * 1103515245 + 12345) >>> 0; const r1 = (rnd >>> 8) / 16777216; rnd = (rnd * 1103515245 + 12345) >>> 0; const r2 = (rnd >>> 8) / 16777216; return Math.max(-32768, Math.min(32767, Math.round(v * 32767 + r1 - r2))); };
+  for (let i = 0; i < n; i += B) { const m = Math.min(B, n - i);
+    for (let k = 0; k < m; k++) { const l = x[(i + k) * 2], r = x[(i + k) * 2 + 1]; if (ch === 1) a[k] = q((l + r) * 0.5); else { a[k] = q(l); b[k] = q(r); } }
+    const o = ch === 1 ? enc.encodeBuffer(a.subarray(0, m)) : enc.encodeBuffer(a.subarray(0, m), b.subarray(0, m)); if (o.length) parts.push(new Uint8Array(o)); }
+  const e = enc.flush(); if (e.length) parts.push(new Uint8Array(e));
+  return new Blob(parts, { type: 'audio/mpeg' });
+}
+
 const jobs = {
+  /* Speichern mit Mastering: kind 2 = Hoerbuch (ACX), sonst Spotify (-14 LUFS, -1 dBTP) */
+  master(d) {
+    let n = 0; for (const t of d.tracks) if (t) n = Math.max(n, t.L.length); if (!n) return { ok: 0 };
+    n += Math.round(SR * (d.kind === 2 ? 1 : 2));
+    const x = new Float32Array(n * 2);
+    for (const t of d.tracks) { if (!t) continue; const p = renderTrack(t, n); const a = C.f32(p, n * 2); for (let i = 0; i < n * 2; i++) x[i] += a[i]; C.free(p); }
+    if (d.kind === 2) {
+      const r = MS.audiobook(C, x, SR); if (!r) return { ok: 0 };
+      const ch = r.mono ? 1 : 2;
+      const w = wavI(r.y, 44100, ch, 24), m = mp3I(r.y, 44100, ch, 192);
+      return { ok: 1, info: r.info, wav: w, mp3: m, transfer: [w] };
+    }
+    const r = MS.music(C, x, SR);
+    const res = { ok: 1, info: r.info };
+    if (d.fmt === 'mp3') res.mp3 = mp3I(r.y, SR, 2, 320); else { res.wav = wavI(r.y, SR, 2, d.fmt === 'wav16' ? 16 : 24); res.transfer = [res.wav]; }
+    return res;
+  },
+  /* Spur auf -6 dB (lauteste Stelle, True Peak) bringen: liefert die Verstaerkung in dB */
+  peak6(d) { const p = put(d.L, d.R); const t = C.ex.wc_true_peak(p, d.L.length); C.free(p); return { tp: t }; },
   init(d) { C = Core.fromModule(d.module); return { ok: 1 }; },
   calibrate(d) { const n = d.L.length; const p = put(d.L, d.R); const pp = C.alloc(C.fxSize); C.packFx(d.fx, pp);
     const ref = C.ex.wc_fx_ref_level(p, n), mk = C.ex.wc_fx_calibrate(pp, ref, p, n); C.free(p); C.free(pp); return { ref, mk }; },

@@ -69,16 +69,17 @@ function presetMenu(el) {
   const fx = P.t[FXP.t].fx, up = SET.userPresets || {}, names = Object.keys(up).sort((a, b) => a.localeCompare(b, 'de'));
   const items = [{ hd: 'Eigene Presets:' }];
   if (!names.length) items.push({ t: '   (noch keine – unten speichern)', dis: 1 });
-  names.forEach(n => items.push({ t: '   ' + n, f: () => fxDo(() => { const q = JSON.parse(JSON.stringify(up[n])); q.bpm = P.bpm; P.t[FXP.t].fx = q; }) }));
+  names.forEach(n => items.push({ t: '   ' + n, f: () => fxDo(() => { const q = JSON.parse(JSON.stringify(up[n])); q.bpm = P.bpm; P.t[FXP.t].fx = q; const k = presetKindOf(n); if (k >= 0) P.t[FXP.t].kind = k; }) }));
   items.push({ t: '💾  Aktuelle Einstellung als Preset speichern …', f: async () => {
     const nm = await askText('Name für dieses Preset (z. B. „Hörbuch“ oder „Gesang hell“):', ''); if (!nm) return;
     if (up[nm] && !(await askYes('Es gibt schon ein Preset „' + nm + '“. Überschreiben?'))) return;
-    SET.userPresets = up; up[nm] = JSON.parse(JSON.stringify(P.t[FXP.t].fx)); saveSet(); msg('Preset „' + nm + '“ gespeichert (Equalizer und alle Effekte).'); } });
-  if (names.length) items.push({ t: '🗑  Preset löschen ▸', f: () => showMenu(el, names.map(n => ({ t: n, f: async () => { if (await askYes('Preset „' + n + '“ wirklich löschen?')) { delete up[n]; saveSet(); msg('Preset „' + n + '“ gelöscht.'); } } }))) });
+    SET.userPresets = up; up[nm] = JSON.parse(JSON.stringify(P.t[FXP.t].fx)); SET.presetKind = SET.presetKind || {}; SET.presetKind[nm] = P.t[FXP.t].kind; saveSet(); msg('Preset „' + nm + '“ gespeichert (Equalizer und alle Effekte).'); } });
+  if (names.length) items.push({ t: '🗑  Preset löschen ▸', f: () => showMenu(el, names.map(n => ({ t: n, f: async () => { if (await askYes('Preset „' + n + '“ wirklich löschen?')) { delete up[n]; if (SET.presetKind) delete SET.presetKind[n]; saveSet(); msg('Preset „' + n + '“ gelöscht.'); } } }))) });
   items.push({ sep: 1 }, { hd: 'Vorlagen:' },
-    { t: '   Gesang – warm & sonor (Standard)', f: () => fxDo(() => { P.t[FXP.t].fx = E.core.preset(1, P.bpm); }) },
-    { t: '   Sprache / Hörbuch (ohne Hall)', f: () => fxDo(() => { P.t[FXP.t].fx = E.core.preset(2, P.bpm); }) },
-    { t: '   Akustikgitarre (Standard)', f: () => fxDo(() => { P.t[FXP.t].fx = E.core.preset(0, P.bpm); }) },
+    { t: '   Gesang – warm & sonor (Standard)', f: () => fxDo(() => { P.t[FXP.t].fx = E.core.preset(1, P.bpm); P.t[FXP.t].kind = 1; }) },
+    { t: '   Sprache / Hörbuch (ohne Hall)', f: () => fxDo(() => { P.t[FXP.t].fx = E.core.preset(2, P.bpm); P.t[FXP.t].kind = 2; }) },
+    { t: '   Akustikgitarre (Standard)', f: () => fxDo(() => { P.t[FXP.t].fx = E.core.preset(0, P.bpm); P.t[FXP.t].kind = 0; }) },
+    { sep: 1 }, { t: 'Beim Speichern mastern als: ' + KIND_N[P.t[FXP.t].kind] + ' ▸', f: () => kindMenu(el, FXP.t) },
     { sep: 1 }, { t: 'Alles neutral (nur Effekte aus)', f: () => fxDo(() => { const f = P.t[FXP.t].fx; f.eqOn = f.pkOn = f.wmOn = f.dlOn = f.rvOn = 0; }) });
   showMenu(el, items);
 }
@@ -161,3 +162,11 @@ function drawEq() {
     c.beginPath(); c.arc(p.x, p.y, act ? 12 : 10, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = col; c.stroke();
     c.fillStyle = col; c.textAlign = 'center'; c.font = '600 11px system-ui'; c.fillText(i + 1, p.x, p.y + 4); });
 }
+
+/* Art fuers Mastering beim Speichern */
+function presetKindOf(n) { const k = SET.presetKind && SET.presetKind[n]; if (k >= 0 && k <= 2) return k; const l = n.toLowerCase(); return /hörbuch|hoerbuch|sprach|podcast|lesung/.test(l) ? 2 : -1; }
+function kindMenu(el, t) { showMenu(el, [{ hd: 'Speichern von „' + TRK[t].name + '“ mastert als:' },
+  { t: 'Hörbuch (ACX/Audible): ca. −20 LUFS, Spitzen −3 dB, Rauschen unter −60 dB, MP3 192 kbit/s, 44,1 kHz', ck: P.t[t].kind === 2, f: () => setKind(t, 2) },
+  { t: 'Gesang (Spotify): −14 LUFS, −1,0 dBTP', ck: P.t[t].kind === 1, f: () => setKind(t, 1) },
+  { t: 'Instrument / Musik (Spotify): −14 LUFS, −1,0 dBTP', ck: P.t[t].kind === 0, f: () => setKind(t, 0) }]); }
+function setKind(t, k) { P.t[t].kind = k; scheduleSave(); msg(k === 2 ? 'Beim Speichern wird „' + TRK[t].name + '“ als Hörbuch gemastert (ACX: ca. −20 LUFS, Spitzen −3 dB, MP3 192 kbit/s, 44,1 kHz).' : 'Beim Speichern wird „' + TRK[t].name + '“ auf Spotify-Niveau gemastert (−14 LUFS, −1,0 dBTP).'); }

@@ -37,8 +37,8 @@ function closePanel() { $('panel').classList.add('hidden'); $('panel').innerHTML
 function afterChange() { scheduleSave(); scheduleCal(); E.syncAll(); updUi(); redraw(); }
 
 /* ---------- Welle ---------- */
-const CV = { cv: null, W: 0, H: 0, rul: 24, ptrs: new Map(), g: null, dirty: true };
-function lanes() { const top = CV.rul + 2, h = (CV.H - top - 4) / 2; return [{ t: 1, y: top, h: h - 3 }, { t: 0, y: top + h + 3, h: h - 3 }]; }   /* Gesang oben, Gitarre unten */
+const CV = { cv: null, W: 0, H: 0, rul: 24, sb: 18, ptrs: new Map(), g: null, dirty: true };
+function lanes() { const top = CV.rul + 2, h = (CV.H - top - 4 - CV.sb) / 2; return [{ t: 1, y: top, h: h - 3 }, { t: 0, y: top + h + 3, h: h - 3 }]; }   /* Gesang oben, Gitarre unten */
 function laneOf(t) { return lanes().find(l => l.t === t); }
 const s2x = s => (s / SR - V.v0) / V.span * CV.W, x2s = x => (V.v0 + x / CV.W * V.span) * SR;
 function snapS(s) {
@@ -49,6 +49,12 @@ function peaks(i) { const t = P.t[i]; if (!t.L) return null; if (t._pk && t._pk.
   for (let k = 0; k < n; k++) { let mx = 0; const e = Math.min(t.L.length, (k + 1) * B); for (let j = k * B; j < e; j++) { const v = Math.abs(t.L[j]); if (v > mx) mx = v; if (R !== t.L) { const w = Math.abs(R[j]); if (w > mx) mx = w; } } m[k] = mx; }
   t._pk = { ver: t.ver, L: t.L, m }; return m; }
 function redraw() { CV.dirty = true; }
+/* Scrollbalken unten: ganze Laenge der Aufnahme, der Balken zeigt den sichtbaren Ausschnitt */
+function sbTotal() { const L = (Math.max(tlLen(), E.rec ? E.rec.at + E.rec.peaks.length * 480 : 0)) / SR; return Math.max(V.v0 + V.span, L * 1.04 + 2); }
+function sbGeom() { const y = CV.H - CV.sb + 3, h = CV.sb - 6, x0 = 6, w = CV.W - 12, T = sbTotal(); let a = x0 + V.v0 / T * w, b = x0 + (V.v0 + V.span) / T * w; if (b - a < 28) { const m = (a + b) / 2; a = Math.max(x0, m - 14); b = Math.min(x0 + w, a + 28); } return { y, h, x0, w, T, a, b }; }
+function sbDraw(c) { const g = sbGeom(); c.fillStyle = '#e8edf7'; rr(c, g.x0, g.y, g.w, g.h, g.h / 2); c.fill();
+  c.fillStyle = CV.g && CV.g.sb ? '#2f4a8a' : '#8b9ac0'; rr(c, g.a, g.y, g.b - g.a, g.h, g.h / 2); c.fill(); }
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function draw() {
   const cv = CV.cv, dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); placeLaneUi(); }
@@ -77,10 +83,11 @@ function draw() {
     if (E.rec && V.recT === ln.t && E.rec.peaks.length) { const R = E.rec; c.fillStyle = '#d64034'; const step2 = 480;
       for (let k = 0; k < R.peaks.length; k++) { const x = s2x(R.at + k * step2); if (x < -2 || x > W) continue; const a2 = Math.min(1, Math.sqrt(R.peaks[k]) * 1.6) * hh; c.fillRect(x, mid - a2, Math.max(1, s2x(step2) - s2x(0)), a2 * 2); } }
   }
+  sbDraw(c);
   /* Cursor / Abspielkopf */
-  const x = s2x(V.pos); c.fillStyle = V.state === 'rec' ? '#d64034' : '#18285a'; c.fillRect(x - 1, CV.rul, 2, H - CV.rul);
+  const x = s2x(V.pos); c.fillStyle = V.state === 'rec' ? '#d64034' : '#18285a'; c.fillRect(x - 1, CV.rul, 2, H - CV.rul - CV.sb);
   c.beginPath(); c.moveTo(x - 7, 0); c.lineTo(x + 7, 0); c.lineTo(x, 10); c.closePath(); c.fill();
-  if (V.state === 'rec' && E.rec) { const xa = s2x(E.rec.at); c.fillStyle = 'rgba(214,64,52,.5)'; c.fillRect(xa - 1, CV.rul, 2, H - CV.rul); }
+  if (V.state === 'rec' && E.rec) { const xa = s2x(E.rec.at); c.fillStyle = 'rgba(214,64,52,.5)'; c.fillRect(xa - 1, CV.rul, 2, H - CV.rul - CV.sb); }
 }
 function placeLaneUi() {
   const ui = $('laneUi'); ui.innerHTML = ''; if (CV.cv) { CV.W = CV.cv.clientWidth; CV.H = CV.cv.clientHeight; }
@@ -103,20 +110,27 @@ async function laneAct(i, a) {
 function cvDown(e) {
   const r = CV.cv.getBoundingClientRect(); const p = { x: e.clientX - r.left, y: e.clientY - r.top }; CV.cv.setPointerCapture(e.pointerId); CV.ptrs.set(e.pointerId, p);
   if (CV.ptrs.size === 2) { const q = [...CV.ptrs.values()]; CV.g = { pinch: true, d0: Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y), cx: (q[0].x + q[1].x) / 2, v0: V.v0, span: V.span }; return; }
-  CV.g = { x0: p.x, y0: p.y, moved: false, sel: false, t0: performance.now() };
+  if (p.y >= CV.H - CV.sb) { const g = sbGeom(); CV.g = { sb: true, x0: p.x, v0: V.v0, T: g.T, w: g.w };
+    if (p.x < g.a || p.x > g.b) { V.v0 = Math.max(0, Math.min(g.T - V.span, (p.x - g.x0) / g.w * g.T - V.span / 2)); CV.g.v0 = V.v0; }   /* daneben geklickt: dorthin springen */
+    V.follow = false; redraw(); return; }
+  CV.g = { x0: p.x, y0: p.y, moved: false, sel: false, t0: performance.now(), mouse: e.pointerType === 'mouse', sh: e.shiftKey };
 }
 function cvMove(e) {
   if (!CV.ptrs.has(e.pointerId) || !CV.g) return; const r = CV.cv.getBoundingClientRect(); const p = { x: e.clientX - r.left, y: e.clientY - r.top }; CV.ptrs.set(e.pointerId, p); const g = CV.g;
   if (g.pinch && CV.ptrs.size >= 2) { const q = [...CV.ptrs.values()]; const d = Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y), cx = (q[0].x + q[1].x) / 2;
     const span = Math.max(0.05, Math.min(3600, g.span * g.d0 / Math.max(20, d))); const tAt = g.v0 + g.cx / CV.W * g.span; V.span = span; V.v0 = Math.max(0, tAt - cx / CV.W * span); redraw(); return; }
   if (g.pinch) return;
-  if (!g.moved && Math.abs(p.x - g.x0) > 9) { g.moved = true; g.sel = true; if (V.state === 'rec') { g.sel = false; return; } const ln = lanes().find(l => g.y0 >= l.y && g.y0 < l.y + l.h); if (ln) V.cur = ln.t; g.a = snapS(x2s(g.x0)); }
+  if (g.sb) { V.v0 = Math.max(0, Math.min(g.T - V.span, g.v0 + (p.x - g.x0) / g.w * g.T)); redraw(); return; }
+  if (!g.moved && Math.abs(p.x - g.x0) > (g.mouse ? 4 : 9)) { g.moved = true; g.sel = true; if (V.state === 'rec') { g.sel = false; return; } const ln = lanes().find(l => g.y0 >= l.y && g.y0 < l.y + l.h); if (ln) V.cur = ln.t; g.a = g.sh && V.pos >= 0 ? V.pos : snapS(x2s(g.x0)); placeLaneUi(); }
   if (g.sel) { const b = snapS(x2s(p.x)); V.selA = Math.min(g.a, b); V.selB = Math.max(g.a, b); if (p.x > CV.W - 20) V.v0 += V.span * 0.02; if (p.x < 20 && V.v0 > 0) V.v0 = Math.max(0, V.v0 - V.span * 0.02); redraw(); updUi(); }
 }
 function cvUp(e) {
   const g = CV.g; CV.ptrs.delete(e.pointerId); if (!g) return; if (g.pinch) { if (!CV.ptrs.size) CV.g = null; return; }
+  if (g.sb) { CV.g = null; redraw(); return; }
   if (!g.moved) { const ln = lanes().find(l => g.y0 >= l.y && g.y0 < l.y + l.h); if (ln && V.state !== 'rec') V.cur = ln.t;
-    if (g.y0 > CV.rul || true) { V.selA = V.selB = -1; const s = snapS(x2s(g.x0)); V.pos = s; if (V.state === 'play') play(true); } placeLaneUi(); }
+    if (g.sh && V.state !== 'rec') { const s = Math.max(0, Math.round(x2s(g.x0))), a = V.pos; V.selA = Math.min(a, s); V.selB = Math.max(a, s); if (hasSel()) msg('Markiert: ' + fmtTime((V.selB - V.selA) / SR) + ' – jetzt z. B. Löschen, Ausschneiden …'); }
+    else { V.selA = V.selB = -1; const s = Math.max(0, Math.round(x2s(g.x0))); V.pos = s; if (V.state === 'play') play(true); }   /* Cursor: immer genau dort, wo geklickt wurde */
+    placeLaneUi(); }
   else if (g.sel && hasSel()) { V.pos = V.selA; msg('Markiert: ' + fmtTime((V.selB - V.selA) / SR) + ' – jetzt z. B. Löschen, Ausschneiden, Quantisieren …'); }
   CV.g = null; redraw(); updUi();
 }
@@ -161,16 +175,19 @@ async function doRecord(mode) {
   try {
     try { await E.openMic(); } catch (e) { msg('⚠ Kein Zugriff aufs Mikrofon: ' + e.message + '. In Chrome: Schloss-Symbol neben der Adresse › Berechtigungen › Mikrofon erlauben.', 1); return; }
     updMic();
-    let pos = Math.round(V.pos); const ci = !!SET.countIn, met = !!SET.met;
-    if (ci || met) { const br = barSec() * SR; let k = Math.ceil((pos - 0.25 * br) / br - 1e-9); if (k < 0) k = 0; let q = Math.round(k * br); if (mode === 'insert' && q > tlen(cur)) q = Math.round(Math.floor(tlen(cur) / br) * br); pos = Math.max(0, q); }
+    let pos = Math.round(V.pos); const met = !!SET.met;
+    if (mode === 'new' && hasTrack(cur) && pos > 0) mode = 'replace';   /* Cursor steht in/hinter einer Aufnahme: ab hier neu, davor bleibt alles */
+    const ci = !!SET.countIn || mode === 'replace' || mode === 'insert';   /* beim Ansetzen immer ein Takt Vorzaehler */
+    if (met || (ci && mode === 'new')) { const br = barSec() * SR; let k = Math.ceil((pos - 0.25 * br) / br - 1e-9); if (k < 0) k = 0; let q = Math.round(k * br); if (mode === 'insert' && q > tlen(cur)) q = Math.round(Math.floor(tlen(cur) / br) * br); pos = Math.max(0, q); }
     if (mode !== 'insert' && hasTrack(cur) && pos === 0 && !(await askYes('Auf „' + TRK[cur].name + '“ ist schon eine Aufnahme. Neu aufnehmen? (Rückgängig holt die alte zurück)', 'Neu aufnehmen', 'Abbrechen'))) return;
     const at = pos, p0 = ci ? at - Math.round(barSec() * SR) : at;
     V.recT = cur; V.recMode = mode; V.recMet = met; V.recCi = ci; V.selA = V.selB = -1; V.pos = at;
     const opts = { met, ciFrom: ci ? p0 : -1, ciTo: ci ? at : -1, skipTrack: cur };
-    if (mode === 'insert') { opts.own = cur; opts.ownTo = at; }
+    if (mode === 'insert' || mode === 'replace') { opts.own = cur; opts.ownTo = at; }   /* waehrend des Vorzaehlers laeuft die eigene Aufnahme bis zur Stelle */
     if (s2x(at) > CV.W * 0.6 || s2x(at) < 0) { V.v0 = Math.max(0, at / SR - V.span * 0.25); }
     await E.startRec(at, p0, opts); V.state = 'rec'; updUi();
-    msg(ci ? 'Vorzähler … dann ' + (mode === 'insert' ? 'wird eingefügt' : 'läuft die Aufnahme') + '. Nochmal ⏺ oder ⏹ = fertig.' : 'Aufnahme läuft … Nochmal ⏺ oder ⏹ = fertig.');
+    msg(mode === 'replace' ? 'Neu ab ' + fmtTime(at / SR) + ': Vorzähler … dann sprechen/spielen. Davor bleibt alles, ab hier wird ersetzt. ⏹ = fertig.' :
+      ci ? 'Vorzähler … dann ' + (mode === 'insert' ? 'wird eingefügt' : 'läuft die Aufnahme') + '. Nochmal ⏺ oder ⏹ = fertig.' : 'Aufnahme läuft … Nochmal ⏺ oder ⏹ = fertig.');
   } finally { recBusy = false; }
 }
 async function finishRec() {
@@ -211,7 +228,7 @@ function tick() {
   if (CV.dirty) { CV.dirty = false; draw(); }
   requestAnimationFrame(tick);
 }
-function follow() { const x = s2x(V.pos); if (x > CV.W * 0.85 || x < 0) { V.v0 = Math.max(0, V.pos / SR - V.span * 0.15); } }
+function follow() { if (CV.g && CV.g.sb) return; const x = s2x(V.pos); if (x > CV.W * 0.85 || x < 0) { V.v0 = Math.max(0, V.pos / SR - V.span * 0.15); } }
 
 /* ---------- Werkzeugleisten ---------- */
 function mkBtn(row, label, fn, need, id) { const b = document.createElement('button'); b.className = 'pill'; b.textContent = label; if (need) b.dataset.need = need; if (id) b.id = id; b.onclick = (e) => { e.stopPropagation(); fn(b); }; $(row).appendChild(b); return b; }
@@ -250,11 +267,17 @@ function quantMenu(el) { showMenu(el, [
 function fileMenu(el) { showMenu(el, [
   { hd: 'Laden (WAV, MP3, M4A …):' }, { t: '   in die Spur „Gitarre“ …', f: () => pickFile(0) }, { t: '   in die Spur „Gesang“ …', f: () => pickFile(1) }, { sep: 1 },
   { hd: 'Speichern:' }, ...saveItems() ]); }
-function saveItems() { return [
-  { t: '   Beide Spuren zusammen als WAV (24 Bit)', f: () => exportRaw([0, 1], 'wav') }, { t: '   Beide Spuren zusammen als MP3', f: () => exportRaw([0, 1], 'mp3') },
-  { t: '   Nur „' + TRK[V.cur].name + '“ als WAV', f: () => exportRaw([V.cur], 'wav'), dis: !hasTrack(V.cur) }, { t: '   Nur „' + TRK[V.cur].name + '“ als MP3', f: () => exportRaw([V.cur], 'mp3'), dis: !hasTrack(V.cur) },
-  { t: '   Teilen (MP3, z. B. WhatsApp, Mail) …', f: () => exportRaw([0, 1], 'mp3', true) },
-  { hd: 'Fertig gemischt und gemastert: unten „Mixdown“.' } ]; }
+function saveItems() { const two = hasTrack(0) && hasTrack(1), c = V.cur, kc = P.t[c].kind, km = [0, 1].some(i => hasTrack(i) && !P.t[i].mute && P.t[i].kind === 2) ? 2 : 1;
+  const grp = (which, k, dis) => k === 2 ? [{ t: '     Hörbuch speichern – MP3 192 kbit/s + WAV-Master', f: () => saveMastered(which, 'mp3'), dis }, { t: '     Hörbuch teilen (MP3) …', f: () => saveMastered(which, 'mp3', true), dis }]
+    : [{ t: '     als WAV (24 Bit) – beste Qualität', f: () => saveMastered(which, 'wav24'), dis }, { t: '     als WAV (16 Bit) – CD, Upload', f: () => saveMastered(which, 'wav16'), dis }, { t: '     als MP3 320 – klein, für E-Mail & Handy', f: () => saveMastered(which, 'mp3'), dis }, { t: '     teilen (MP3) …', f: () => saveMastered(which, 'mp3', true), dis }];
+  return [
+  ...(two ? [{ hd: km === 2 ? 'Beide Spuren zusammen – als Hörbuch gemastert (ACX):' : 'Beide Spuren zusammen – Spotify-fertig (−14 LUFS, −1 dBTP):' }, ...grp([0, 1], km)] : []),
+  { hd: (two ? 'Nur „' : '„') + TRK[c].name + '“ – ' + (kc === 2 ? 'als Hörbuch gemastert (ACX, ca. −20 LUFS):' : 'Spotify-fertig (−14 LUFS, −1 dBTP):') }, ...grp([c], kc, !hasTrack(c)),
+  { t: '   Art fürs Mastering ändern (jetzt: ' + KIND_N[kc] + ') ▸', f: () => kindMenu({ x: 40, y: 120 }, c) },
+  { sep: 1 }, { t: '   Ohne Mastering (so wie es klingt) ▸', f: () => showMenu({ x: 40, y: 120 }, [
+    { t: 'Beide Spuren zusammen als WAV (24 Bit)', f: () => exportRaw([0, 1], 'wav') }, { t: 'Beide Spuren zusammen als MP3', f: () => exportRaw([0, 1], 'mp3') },
+    { t: 'Nur „' + TRK[c].name + '“ als WAV', f: () => exportRaw([c], 'wav'), dis: !hasTrack(c) }, { t: 'Nur „' + TRK[c].name + '“ als MP3', f: () => exportRaw([c], 'mp3'), dis: !hasTrack(c) }]) },
+  { hd: 'Song fertig gemischt (Balance, Wärme, −14 LUFS): unten „Mixdown“.' } ]; }
 function pickFile(t) { const f = $('fileIn'); f.value = ''; f.onchange = () => { if (f.files[0]) importFile(f.files[0], t); }; f.click(); }
 
 /* ---------- Song-Menue ---------- */
@@ -284,7 +307,7 @@ async function openSettings() {
    <p style="font-size:12.5px;color:#6c7894;margin:4px 2px 10px">Messen: Kopfhörer abnehmen, Lautsprecher auf mittlere Lautstärke, Handy/Tablet ruhig hinlegen. Es klickt sechsmal. Liegen neue Aufnahmen danach noch minimal zu spät, die Feinkorrektur nach rechts schieben (zu früh: nach links).</p>
    <div class="srow"><span class="lab">Metronom-Klang</span><select id="sSnd">${MET_SND.map((n, i) => `<option value="${i}" ${SET.metSnd === i ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="pill" id="sHear">Anhören</button></div>
    ${chk('countIn', 'Vorzähler (ein Takt) vor der Aufnahme')}${chk('hpHint', 'Vor dem Aufnehmen an Kopfhörer erinnern')}${chk('fade', 'Anfang und Ende einer Aufnahme sanft ein-/ausblenden')}
-   ${chk('declick', 'Mitgeschnittenen Metronom-Klick automatisch herausrechnen')}${chk('autoAlign', 'Gitarre nach der Aufnahme automatisch auf den Takt schieben')}${chk('wake', 'Bildschirm bleibt an, solange die App offen ist')}
+   ${chk('declick', 'Mitgeschnittenen Metronom-Klick automatisch herausrechnen')}${chk('autoNorm', 'Jede Aufnahme automatisch anheben: lauteste Stelle auf −6 dB')}${chk('autoAlign', 'Gitarre nach der Aufnahme automatisch auf den Takt schieben')}${chk('wake', 'Bildschirm bleibt an, solange die App offen ist')}
    <div class="srow"><span class="lab">App</span><span style="font-size:13.5px">AEP Tonstudio Lite (Web) · ${STAND} · Klang-Rechnung identisch mit dem Windows-Programm (WebAssembly) · MP3 mit LAME (lame.sourceforge.net, LGPL)</span></div>
    </div>`;
   $('sDone').onclick = closePanel;
@@ -306,11 +329,13 @@ function openHelp() { const p = $('panel'); p.classList.remove('hidden'); $('ove
   p.innerHTML = `<div class="phead"><h2>Tipps</h2><div class="grow"></div><button class="pill" style="background:#3fbf6f;color:#06240f" id="hDone">Fertig</button></div><div class="pbody help">
   <h3>Aufnehmen</h3><p>Spur antippen (Gesang oben, Gitarre unten), dann den roten Knopf ⏺. Mit Vorzähler oder Metronom beginnt jede Aufnahme auf der 1 eines Takts. Nochmal ⏺ oder ⏹ = fertig. ▶ während der Aufnahme = fertig und gleich anhören. ⤵ (lila) fügt an der Cursor-Stelle ein – der Rest rückt nach hinten.</p>
   <p><b>Kopfhörer mit Kabel</b> benutzen. Einmal unter ⚙ „Verzögerung messen“ – dann liegt die Aufnahme genau auf dem Metronom. Das Mikrofon-Signal wird unverändert aufgenommen (kein EQ, kein Limiter). Zeigt der Pegel „ÜBERSTEUERT“, das Mikrofon leiser stellen.</p>
-  <h3>Welle</h3><p>Antippen = Cursor (springt aufs Raster, „Raster ▾“). Mit dem Finger seitlich ziehen = Bereich markieren. Zwei Finger = zoomen und verschieben. Am Computer: Mausrad = Zoom, Umschalt+Mausrad = verschieben.</p>
+  <h3>Neu ab einer Stelle</h3><p>Versprochen? In die Welle an die Stelle tippen/klicken, dann ⏺. Es kommt immer ein Takt Vorzähler (dabei läuft deine Aufnahme bis zur Stelle mit), dann weitersprechen. Alles davor bleibt, ab der Stelle wird ersetzt. ↶ Zurück holt die alte Fassung. Mit Metronom startet es auf der 1 des Takts, ohne Metronom genau an der Stelle. Nach jeder Aufnahme wird die Spur so angehoben, dass die lauteste Stelle bei −6 dB liegt (nur die Lautstärke, abschaltbar unter ⚙).</p>
+  <h3>Welle</h3><p>Klicken/antippen = Cursor, stufenlos genau an die Stelle. Mit gedrückter linker Maustaste (oder dem Finger) seitlich ziehen = Bereich markieren; Umschalt+Klick = von Cursor bis hier markieren. „Raster ▾“ gilt nur fürs Markieren. Unten der Scrollbalken: ziehen = durch die Aufnahme fahren, daneben klicken = dorthin springen. Mausrad = Zoom, Umschalt+Mausrad = verschieben, zwei Finger = zoomen und verschieben.</p>
   <h3>Bearbeiten</h3><p>Ausschneiden, Kopieren, Einfügen (rückt nach hinten), Überschreiben, Löschen, Stille, Nur Markierung. „Beide Spuren“ = gilt für Gitarre und Gesang zusammen. ↶ Zurück / ↷ Vor: bis zu 40 Schritte.</p>
   <h3>Werkzeuge</h3><p>Auf den Takt schieben · Metronom-Klick entfernen · Gitarre reparieren (verpatzte Takte durch gelungene gleiche ersetzen) · Gesang sanft stimmen (Tonart einstellen = genauer) · Ein-/Ausblenden · ±3 dB. Angleichen: eine Spur Note für Note an die andere legen (z. B. zweite Stimme zu früh). Quantisieren: Raster, Stärke, Richtung, menschliche Schwankung.</p>
   <h3>Effekte</h3><p>„FX“ in der Spur schaltet die Effekte an/aus, „▾“ öffnet die Kette: Equalizer › Spitzen-Fänger › Wärme › Delay › Hall. Im Equalizer: tippen = neuer Punkt, ziehen = Frequenz/Stärke, zwei Finger (oder Mausrad) = Breite bzw. Flankensteilheit (12–48 dB/Okt.), Doppeltipp = 0 dB, lange drücken = Art/Löschen. Presets ▾: eigene Einstellungen speichern (z. B. „Hörbuch“). Die Spur kommt mit Effekten immer genauso laut heraus wie ohne.</p>
-  <h3>Mixdown & Speichern</h3><p>„Mixdown“ mischt wie im Windows-Programm (Balance Gitarre/Gesang, Wärme, Mastering auf −14 LUFS, −1 dBTP) und bietet WAV 24/16 Bit, MP3 und Teilen. 📂 Datei: Spuren laden (WAV/MP3) oder roh speichern. Songs bleiben im Browser auf diesem Gerät gespeichert (Song ▾ oben).</p>
+  <h3>Speichern (automatisch gemastert)</h3><p>💾 mastert passend zur Art der Spur: <b>Hörbuch</b> (Vorlage „Sprache / Hörbuch“) nach ACX/Audible: um −20 LUFS, RMS −23 bis −18 dB, Spitzen höchstens −3 dB, Rauschen unter −60 dB (nur in den Pausen sanft abgesenkt), 0,75 s Raumton vorn, 2 s hinten, MP3 192 kbit/s CBR 44,1 kHz plus WAV-Master. <b>Gesang/Instrument</b>: Spotify-Niveau −14 LUFS, −1,0 dBTP. Die Art steht im Speichern-Menü und unter Effekte ▾ › Presets. Rohfassung: „Ohne Mastering“.</p>
+  <h3>Mixdown</h3><p>„Mixdown“ mischt wie im Windows-Programm (Balance Gitarre/Gesang, Wärme, Mastering auf −14 LUFS, −1 dBTP) und bietet WAV 24/16 Bit, MP3 und Teilen. 📂 Datei: Spuren laden (WAV/MP3) oder roh speichern. Songs bleiben im Browser auf diesem Gerät gespeichert (Song ▾ oben).</p>
   <h3>Als App</h3><p>Chrome-Menü ⋮ › „Zum Startbildschirm hinzufügen“ bzw. „App installieren“. Dann startet das Tonstudio wie eine App, auch ohne Internet.</p></div>`;
   $('hDone').onclick = closePanel; }
 

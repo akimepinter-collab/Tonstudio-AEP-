@@ -77,7 +77,11 @@ async function recordDone(res, cur, mode, metUsed, ciUsed) {
   if (!res || res.L.length < SR / 10) { msg('Die Aufnahme war zu kurz – nichts geändert.'); return; }
   let rec = { L: res.L, R: res.R }; const at = res.at; const old = P.t[cur];
   undoPush(); let t;
-  if (mode === 'insert' && old.L) {
+  if (mode === 'replace' && old.L) {   /* ab der Stelle neu: alles davor bleibt, der alte Rest faellt weg */
+    const oldLen = old.L.length;
+    t = at <= oldLen ? concatT([sliceT(old, 0, at), rec], 0.015) : concatT([old, silenceT(at - oldLen), rec], 0.015);
+    if (SET.fade) fadeT(t, 0, FADE_OUT);
+  } else if (mode === 'insert' && old.L) {
     const oldLen = old.L.length;
     if (at <= oldLen) t = concatT([sliceT(old, 0, at), rec, sliceT(old, at, oldLen)], 0.015);
     else t = concatT([old, silenceT(at - oldLen), rec], 0.015);
@@ -96,12 +100,16 @@ async function recordDone(res, cur, mode, metUsed, ciUsed) {
       if (r.db > -200) { P.t[cur].L = r.L; P.t[cur].R = (P.t[cur].R === P.t[cur].L || !res.R || res.R === res.L) ? r.L : r.R; P.t[cur].ver++; note += ' · Metronom-Klick herausgerechnet'; } } catch (e) { }
   }
   /* Gitarre automatisch auf den Takt schieben (erster Anschlag) */
-  if (SET.autoAlign && cur === 0 && mode !== 'insert' && (metUsed || ciUsed)) { const d = await alignDelta(0, false); if (d) { shiftTrack(0, d); note += ' · auf den Takt geschoben (' + (d > 0 ? '+' : '') + Math.round(d * 1000 / SR) + ' ms)'; } }
+  if (SET.autoAlign && cur === 0 && mode === 'new' && (metUsed || ciUsed)) { const d = await alignDelta(0, false); if (d) { shiftTrack(0, d); note += ' · auf den Takt geschoben (' + (d > 0 ? '+' : '') + Math.round(d * 1000 / SR) + ' ms)'; } }
+  /* lauteste Stelle der Spur auf -6 dB (nur Lautstaerke, ganze Spur, damit alte und neue Teile gleich laut bleiben) */
+  if (SET.autoNorm) { try { const tr = P.t[cur]; const r = await W.call('peak6', { L: tr.L, R: tr.R }); let g = -6 - r.tp; if (g > 40) g = 40;
+      if (r.tp > -100 && Math.abs(g) >= 0.05) { const k = lin(g), st = tr.R !== tr.L, L = tr.L.slice(), R = st ? tr.R.slice() : L; for (let i = 0; i < L.length; i++) L[i] *= k; if (st) for (let i = 0; i < R.length; i++) R[i] *= k;
+        tr.L = L; tr.R = R; tr.ver++; tr.calOk = false; note += ' · lauteste Stelle auf −6 dB (' + (g > 0 ? '+' : '') + g.toFixed(1).replace('.', ',') + ' dB)'; } } catch (e) { } }
   afterChange();
   let pk = 0; for (let i = 0; i < res.L.length; i += 3) { const v = Math.abs(res.L[i]); if (v > pk) pk = v; }
   const pdb = 20 * Math.log10(pk + 1e-9);
   if (pdb < -30) msg('⚠ Die Aufnahme ist sehr leise (lauteste Stelle ' + Math.round(pdb) + ' dB). Mikrofon richtig gewählt? ⚙ Einstellungen.', 1);
-  else msg((mode === 'insert' ? 'Eingefügt ✓' : 'Aufgenommen ✓') + ' ' + fmtTime(res.L.length / SR) + (pk >= 0.999 ? ' · ⚠ war übersteuert (rot) – Mikrofon leiser stellen' : '') + note);
+  else msg((mode === 'insert' ? 'Eingefügt ✓' : mode === 'replace' ? 'Neu ab ' + fmtTime(at / SR) + ' ✓ (davor ist alles geblieben)' : 'Aufgenommen ✓') + ' ' + fmtTime(res.L.length / SR) + (pk >= 0.999 ? ' · ⚠ war übersteuert (rot) – Mikrofon leiser stellen' : '') + note);
 }
 /* Klick-Spur genau so, wie sie gespielt wurde (fuer das Herausrechnen) */
 function clickRef(N, at, ci, met) {
@@ -213,3 +221,39 @@ async function doMixdown() {
   try { const r = await W.call('mix', { tracks: tr }); if (!r.ok) { msg('Der Mixdown ist leer (nur Stille?).'); return; }
     MIX = { L: r.L, R: r.R, lufs: r.lufs, tp: r.tp, wav24: r.wav24, name: safeName(P.name) + ' – Mixdown ' + stamp() }; showMixPanel(); }
   catch (e) { msg('Der Mixdown hat nicht geklappt: ' + e.message + ' (zu wenig Speicher? Song kürzer machen oder Browser neu starten)', 1); } finally { busy(); } }
+
+/* ---------- Speichern mit automatischem Mastering ---------- */
+const dbs = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',');
+async function saveMastered(which, fmt, share) {
+  if (V.state !== 'stop') await stopAll();
+  const ts = which.filter(i => P.t[i].L && !P.t[i].mute); if (!ts.length) { msg('Nichts zu speichern (Spur leer oder stumm).'); return; }
+  const kind = ts.some(i => P.t[i].kind === 2) ? 2 : 1;
+  busy(kind === 2 ? 'Hörbuch-Master wird erstellt: Lautheit, Spitzen, Rauschen, Raumton … (bei langen Aufnahmen eine Weile)' : 'Wird gemastert: −14 LUFS, −1,0 dBTP …');
+  try {
+    const tr = [0, 1].map(i => ts.includes(i) ? { L: P.t[i].L, R: P.t[i].R, fx: P.t[i].fx, fxOn: P.t[i].fxOn && !!P.t[i].fx, gainDb: ts.length > 1 ? P.t[i].gainDb : 0 } : null);
+    const r = await W.call('master', { tracks: tr, kind, fmt });
+    if (!r.ok) { msg('Da war nichts Hörbares zum Mastern.'); return; }
+    const base = safeName(P.name) + (ts.length > 1 ? '' : ' – ' + TRK[ts[0]].name) + ' ' + stamp(), I = r.info;
+    if (kind === 2) {
+      const nm = base + ' (Hörbuch).mp3', nw = base + ' (Hörbuch-Master 44,1 kHz).wav';
+      const how = share ? await shareOrDownload(r.mp3, nm) : (download(r.mp3, nm), 'gespeichert (Download-Ordner)');
+      if (!share) setTimeout(() => download(new Blob([r.wav], { type: 'audio/wav' }), nw), 600);
+      const ok = (v, a, b) => v >= a && v <= b ? '✓' : '⚠';
+      await dialog(`<p><b>Als Hörbuch gemastert (ACX/Audible-Vorgaben)</b></p><table class="mt">
+        <tr><td>Lautheit</td><td>${dbs(I.lufs)} LUFS</td><td></td></tr>
+        <tr><td>RMS</td><td>${dbs(I.rms)} dB</td><td>${ok(I.rms, -23, -18)} verlangt −23 bis −18</td></tr>
+        <tr><td>Spitzen</td><td>${dbs(I.tp)} dB</td><td>${ok(I.tp, -99, -3)} höchstens −3</td></tr>
+        <tr><td>Grundrauschen</td><td>${dbs(I.noise)} dB</td><td>${ok(I.noise, -200, -60)} unter −60</td></tr>
+        <tr><td>Raumton</td><td colspan="2">${I.head.toFixed(2).replace('.', ',')} s vorn · ${I.tail.toFixed(1).replace('.', ',')} s hinten</td></tr>
+        <tr><td>Format</td><td colspan="2">MP3 192 kbit/s CBR, 44,1 kHz, ${I.mono ? 'Mono' : 'Stereo'}</td></tr></table>
+        <p style="font-size:13.5px">„${nm}“ ${how}.${share ? '' : ' Daneben kommt der WAV-Master (24 Bit, 44,1 kHz) zum Archivieren.'}</p>
+        ${I.noise > -60 ? '<p class="warnp">⚠ Das Rauschen im Raum ist für ACX zu laut, auch nach dem sanften Absenken in den Pausen. Tipp: leiserer Raum (Lüfter, Heizung, Kühlschrank aus), näher ans Mikrofon.</p>' : ''}
+        <div class="btns"><button class="pill primary" data-o>OK</button></div>`, (d, done) => { d.querySelector('[data-o]').onclick = () => done(true); });
+      msg('Hörbuch gespeichert ✓  ' + dbs(I.lufs) + ' LUFS · RMS ' + dbs(I.rms) + ' dB · Spitze ' + dbs(I.tp) + ' dB · Rauschen ' + dbs(I.noise) + ' dB' + (I.noise > -60 ? '  ⚠ Rauschen zu hoch' : ''));
+    } else {
+      const blob = r.mp3 || new Blob([r.wav], { type: 'audio/wav' }), nm = base + (fmt === 'mp3' ? '.mp3' : fmt === 'wav16' ? ' (16 Bit).wav' : ' (24 Bit).wav');
+      const how = share ? await shareOrDownload(blob, nm) : (download(blob, nm), 'gespeichert (Download-Ordner)');
+      msg('„' + nm + '“ ' + how + ' ✓  Spotify-fertig: ' + dbs(I.lufs) + ' LUFS · ' + dbs(I.tp) + ' dBTP.');
+    }
+  } catch (e) { msg('Speichern hat nicht geklappt: ' + e.message + ' (zu wenig Speicher? Browser neu starten)', 1); } finally { busy(); }
+}
