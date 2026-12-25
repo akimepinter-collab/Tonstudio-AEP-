@@ -9,7 +9,12 @@ const E = {
     this.ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR, latencyHint: 'interactive' });
     await this.ctx.audioWorklet.addModule('js/worklets.js');
     this.master = this.ctx.createGain(); this.master.connect(this.ctx.destination);
-    this.metGain = this.ctx.createGain(); this.metGain.connect(this.master); this.setMetVol();
+    /* Metronom: Lautstaerke bis +18 dB; ein schneller Begrenzer + weiche Saettigung verhindern Knacksen/Uebersteuern, machen den Klick aber dichter und lauter */
+    this.metGain = this.ctx.createGain();
+    const lim = this.ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.0005; lim.release.value = 0.06;
+    const sat = this.ctx.createWaveShaper(); { const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = 0.89 * Math.tanh(1.6 * x) / Math.tanh(1.6); } sat.curve = c; sat.oversample = 'none'; }
+    const mk = this.ctx.createGain(); mk.gain.value = 1.9;   /* Begrenzer holt die Spitzen herunter – danach wieder aufholen */
+    this.metGain.connect(lim); lim.connect(mk); mk.connect(sat); sat.connect(this.master); this.setMetVol();
     for (let i = 0; i < 2; i++) {
       const g = this.ctx.createGain(); const fx = new AudioWorkletNode(this.ctx, 'aep-fx', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { module: this.module } });
       fx.port.onmessage = (e) => { if (e.data.meter !== undefined) this.outMeter[i] = e.data.meter; };

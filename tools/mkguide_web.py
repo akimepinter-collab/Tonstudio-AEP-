@@ -9,7 +9,7 @@ import sys
 D='/usr/share/fonts/truetype/dejavu/'
 pdfmetrics.registerFont(TTFont('DV', D+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('DVB', D+'DejaVuSans-Bold.ttf'))
 from reportlab.pdfbase.pdfmetrics import registerFontFamily; registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
-STAND='Stand 25.12.2026, 21:20'
+STAND='Stand 25.12.2026, 21:30'
 N=ParagraphStyle('n', fontName='DV', fontSize=10.3, leading=14.2, spaceAfter=4, textColor=HexColor('#1b2540'))
 B=ParagraphStyle('b', parent=N, leftIndent=12, bulletIndent=2)
 H=ParagraphStyle('h', fontName='DVB', fontSize=14, leading=18, spaceBefore=10, spaceAfter=5, textColor=HexColor('#2b56c6'))
@@ -36,6 +36,7 @@ h('2. Aufnehmen')
 b('Spur anklicken (Gesang oben, Gitarre unten), dann den roten Knopf ●. Nochmal ● oder ■ = fertig. ▶ während der Aufnahme = fertig und gleich anhören.')
 b('Das Mikrofon wird unverändert aufgenommen (kein EQ, kein Limiter). Erst <b>nach</b> der Aufnahme wird die Spur automatisch so angehoben, dass die lauteste Stelle bei <b>−6 dB</b> liegt – nur die Lautstärke, der Klang bleibt gleich. Das gilt für die ganze Spur, damit alte und neue Teile gleich laut bleiben. Abschaltbar unter ⚙.')
 b('Zeigt der Pegel „ÜBERSTEUERT“, das Mikrofon leiser stellen.')
+b('<b>Metronom lauter/leiser:</b> der Regler 🔊 oben neben „Metronom“ (oder unter ⚙ „Metronom-Lautstärke“), stufenlos von aus bis +18 dB. Ganz oben wird der Klick nicht verzerrt, sondern dichter – er bleibt sauber hörbar, auch wenn laut gesungen oder gespielt wird.')
 h('3. Versprochen? Ab einer Stelle neu aufnehmen')
 b('In die Welle genau an die Stelle klicken – der Cursor steht stufenlos dort, wo du klickst (für ganz feines Ansetzen vorher hineinzoomen).')
 b('Den roten Knopf ● drücken. Es kommt <b>immer ein Takt Vorzähler</b>; dabei hörst du deine Aufnahme bis zu dieser Stelle. Dann weitersprechen oder -spielen.')
