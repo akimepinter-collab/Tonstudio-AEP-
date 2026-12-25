@@ -1,0 +1,2 @@
+spleeter2.onnx: umgewandelt aus dem vortrainierten Modell 'Spleeter 2stems' von Deezer Research.
+Spleeter: MIT License, Copyright (c) 2019-present Deezer SA. https://github.com/deezer/spleeter

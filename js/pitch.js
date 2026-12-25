@@ -26,7 +26,7 @@ async function openPitch(t) {
   const el = document.createElement('div'); el.id = 'pitchEd'; document.body.appendChild(el); PE.el = el;
   el.innerHTML = `<div class="pehead">
       <h2>Tonhöhe · ${TRK[t].name}</h2>
-      <button class="pill" id="peP">▶ Abspielen</button><button class="pill" id="peO">${TRK[1 - t].name} mithören</button>
+      <button class="pill" id="peP">▶ Abspielen</button><button class="pill" id="peO">${TRK[1 - t].name} mithören</button><button class="pill on" id="peV" title="Maus auf eine Note = Note hören">🔊 Vorhören</button>
       <span class="pesl" title="Zieht alle Noten zum richtigen Ton – stufenlos">Korrektur <input type="range" id="peA" min="0" max="100" step="1" value="0"><b id="peAv">0 %</b></span>
       <span class="pesl" title="Glättet langsames Wackeln in der Note, Vibrato bleibt">Schwankung <input type="range" id="peD" min="0" max="100" step="1" value="0"><b id="peDv">0 %</b></span>
       <button class="pill" id="peK"></button>
@@ -46,9 +46,10 @@ async function openPitch(t) {
   $p('peO').onclick = () => { PE.other = !PE.other; peUi(); if (PE.play) { peStop(); pePlay(); } };
   $p('peX').onclick = async () => { if (peEdited() && !(await askYes('Änderungen verwerfen?'))) return; peClose(); };
   $p('peOk').onclick = peApply;
+  PE.prev = true; $p('peV').onclick = () => { PE.prev = !PE.prev; $p('peV').classList.toggle('on', PE.prev); if (!PE.prev) peAudStop(); };
   const cv = $p('peCv'); PE.cv = cv;
   cv.addEventListener('pointerdown', peDown); cv.addEventListener('pointermove', peMove); cv.addEventListener('pointerup', peUp); cv.addEventListener('pointercancel', peUp);
-  cv.addEventListener('dblclick', peDbl); cv.addEventListener('wheel', peWheel, { passive: false });
+  cv.addEventListener('dblclick', peDbl); cv.addEventListener('pointerleave', () => { if (!PE.drag) { PE.hover = -1; clearTimeout(PE.hvT); peAudStop(); PE.dirty = true; } }); cv.addEventListener('wheel', peWheel, { passive: false });
   PE.key = (e) => peKey(e); window.addEventListener('keydown', PE.key, true);
   PE.rs = () => { PE.dirty = true; }; window.addEventListener('resize', PE.rs);
   peUi(); peLoop();
@@ -67,7 +68,7 @@ function peUi() { const $p = id => document.getElementById(id); if (!$p('peA')) 
   $p('peK').textContent = 'Einrasten: ' + (PE.useKey && P.key ? KEY_NAME[P.key] : 'Halbtöne'); $p('peK').classList.toggle('on', !!(PE.useKey && P.key));
   $p('peU').disabled = !PE.und.length; $p('peR').disabled = !PE.red.length; $p('peO').classList.toggle('on', !!PE.other); $p('peO').disabled = !hasTrack(1 - PE.t);
   $p('peP').textContent = PE.play ? '■ Stopp' : '▶ Abspielen'; $p('peZ').textContent = PE.sel.size ? 'Auswahl zurücksetzen' : 'Einzelnes zurücksetzen'; }
-function peClose() { peStop(); window.removeEventListener('keydown', PE.key, true); window.removeEventListener('resize', PE.rs); cancelAnimationFrame(PE.raf); PE.el.remove(); PE.open = false; PE.rend = null; PE.an = null; }
+function peClose() { peAudStop(); peStop(); window.removeEventListener('keydown', PE.key, true); window.removeEventListener('resize', PE.rs); cancelAnimationFrame(PE.raf); PE.el.remove(); PE.open = false; PE.rend = null; PE.an = null; }
 
 /* ---------- Geometrie ---------- */
 const PK = 58, PRUL = 24, PSB = 16;
@@ -165,7 +166,7 @@ function peDown(e) {
     const nt = PE.notes[h.i], group = h.zone === 'M' && PE.sel.size > 1;
     PE.drag = { kind: h.zone, i: h.i, x0: p.x, y0: p.y, moved: false, group, alt: e.altKey,
       base: [...PE.sel].map(j => ({ j, s2: PE.notes[j].s2, e2: PE.notes[j].e2, cur: peCur(PE.notes[j]), man0: PE.notes[j].man })), s2: nt.s2, e2: nt.e2, cur: peCur(nt), tMove: false };
-    PE.dirty = true; peUi(); return;
+    PE.dirty = true; peUi(); peAudition(h.i); return;
   }
   if (e.pointerType === 'touch') { PE.drag = { kind: 'pan', x0: p.x, y0: p.y, v0: PE.v0, m0: PE.pMid }; return; }
   if (!e.shiftKey) PE.sel.clear();
@@ -175,7 +176,8 @@ function peMove(e) {
   const p = pePt(e), g = peGeom(), d = PE.drag;
   if (PEP.has(e.pointerId)) PEP.set(e.pointerId, p);
   if (d && d.kind === 'pinch') { if (PEP.size < 2) return; const [a, b] = [...PEP.values()], dd = Math.hypot(a.x - b.x, a.y - b.y); PE.span = Math.max(0.3, Math.min(peTotal(), d.span0 * d.d0 / Math.max(10, dd))); PE.v0 = Math.max(0, d.c - (d.cx - g.x0) / g.w * PE.span); PE.dirty = true; return; }
-  if (!d) { const h = peHit(p.x, p.y); const hv = h ? h.i : -1; PE.cv.style.cursor = h ? (h.zone === 'M' ? 'grab' : 'ew-resize') : (p.x < PK ? 'ns-resize' : 'default'); if (hv !== PE.hover) { PE.hover = hv; PE.dirty = true; } return; }
+  if (!d) { const h = peHit(p.x, p.y); const hv = h ? h.i : -1; PE.cv.style.cursor = h ? (h.zone === 'M' ? 'grab' : 'ew-resize') : (p.x < PK ? 'ns-resize' : 'default');
+    if (hv !== PE.hover) { PE.hover = hv; PE.dirty = true; clearTimeout(PE.hvT); if (hv >= 0) PE.hvT = setTimeout(() => { if (PE.hover === hv && !PE.drag) peAudition(hv); }, 110); else peAudStop(); } return; }
   const dx = p.x - (d.x0 || 0), dy = p.y - (d.y0 || 0);
   if (d.kind === 'sb') { PE.v0 = Math.max(0, Math.min(d.T - PE.span, d.v0 + dx / g.w * d.T)); PE.dirty = true; return; }
   if (d.kind === 'kb') { PE.pMid = d.m0 + dy / g.rowH; PE.dirty = true; return; }
@@ -198,7 +200,7 @@ function peMove(e) {
       for (const b of d.base) { const [l, h] = peNeighbors(b.j); lo = Math.max(lo, l - b.s2); hi = Math.min(hi, h - b.e2); }
       shift = Math.max(lo, Math.min(hi, shift)); }
     for (const b of d.base) { const n = PE.notes[b.j]; n.s2 = Math.round(b.s2 + shift); n.e2 = Math.round(b.e2 + shift); n.man = b.cur + dm; }
-    d.snapTo = e.altKey ? null : peTgt(d.cur + dm);
+    const sn = e.altKey ? null : peTgt(d.cur + dm); if (sn !== d.snapTo || (e.altKey && Math.abs((d.lastA || 0) - dm) > 0.25)) { d.lastA = dm; peAudition(d.i, true); } d.snapTo = sn;
   }
   PE.dirty = true;
 }
@@ -259,3 +261,22 @@ async function peApply() {
     undoPush(); setTrack(t, { L: r.L, R: P.t[t].R === P.t[t].L ? r.L : r.R }); peClose();
     msg('Tonhöhe übernommen: ' + nEd + ' von ' + PE.notes.length + ' Noten verändert' + (PE.amount ? ', Korrektur ' + Math.round(PE.amount * 100) + ' %' : '') + '. „↶ Zurück“ holt das Original.'); }
   catch (e) { msg('Einrechnen hat nicht geklappt: ' + e.message, 1); } finally { busy(); } }
+
+/* ---------- Vorhoeren: Note unter der Maus kurz anspielen (mit der Tonhoehe, die sie gerade hat) ---------- */
+async function peAudition(i, live) {
+  if (!PE.prev || PE.play || !PE.notes[i]) return; if (!E.ctx) { if (!(await ensureAudio())) return; }
+  const ctx = E.ctx; if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) { return; } }
+  const nt = PE.notes[i], tr = P.t[PE.t], H = PE.H; let src, rate = 1, a, b;
+  if (PE.rend && PE.rendKey === peSnap() && !live) { src = PE.rend; a = nt.s2; b = nt.e2; }   /* fertig gerechnet: genau so, wie es klingen wird */
+  else { src = tr; a = nt.a * H; b = nt.b * H; rate = Math.pow(2, (peCur(nt) - nt.c) / 12); }
+  a = Math.max(0, a - 480); b = Math.min(src.L.length, Math.min(b + 480, a + Math.round(1.6 * SR)));   /* hoechstens 1,6 s */
+  const len = b - a; if (len < 200) return;
+  const buf = ctx.createBuffer(2, len, SR), l = buf.getChannelData(0), r = buf.getChannelData(1), g0 = lin(tr.gainDb || 0);
+  for (let k = 0; k < len; k++) { l[k] = src.L[a + k] * g0; r[k] = src.R[a + k] * g0; }
+  peAudStop();
+  const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
+  const g = ctx.createGain(), t = ctx.currentTime + 0.005, dur = len / SR / rate; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.012); g.gain.setValueAtTime(1, Math.max(t + 0.013, t + dur - 0.03)); g.gain.linearRampToValueAtTime(0, t + dur);
+  s.connect(g); g.connect(E.master || ctx.destination); s.start(t); PE.aud = { s, g };
+  s.onended = () => { if (PE.aud && PE.aud.s === s) PE.aud = null; };
+}
+function peAudStop() { if (PE.aud) { const { s, g } = PE.aud; PE.aud = null; try { const t = E.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.02); s.stop(t + 0.03); } catch (e) { } } }

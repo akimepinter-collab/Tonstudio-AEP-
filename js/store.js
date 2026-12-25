@@ -1,6 +1,6 @@
 /* Zustand, Einstellungen, Song-Speicher (IndexedDB), Rueckgaengig, Rechen-Worker. */
 'use strict';
-const STAND = 'Stand 25.12. 16:00';
+const STAND = 'Stand 25.12. 16:40';
 const SR = 48000;
 const TRK = [{ name: 'Gitarre', col: '#e2832a', bg: '#fdeedd' }, { name: 'Gesang', col: '#159a9c', bg: '#dff4f3' }];
 const SIG_BEATS = [4, 3, 6, 2], SIG_N = ['4/4', '3/4', '6/8', '2/4'];
@@ -12,7 +12,7 @@ const FADE_IN = 0.5, FADE_OUT = 1.5;
 
 /* ---------- Einstellungen (pro Geraet) ---------- */
 const SET = Object.assign({ countIn: 1, met: 0, metSnd: 3, metDb: -4, fade: 1, hpHint: 1, autoAlign: 1, declick: 1, snap: 0, qGrid: 1, qStr: 1, qDir: 0, qHuman: 1,
-  latMs: null, latExtra: 0, micId: '', wake: 1, both: 0, lastProject: null, userPresets: {}, presetKind: {}, autoNorm: 1 }, JSON.parse(localStorage.getItem('aepLite.set') || '{}'));
+  latMs: null, latExtra: 0, micId: '', wake: 1, both: 0, lastProject: null, userPresets: {}, presetKind: {}, autoNorm: 1, autoSplit: 0 }, JSON.parse(localStorage.getItem('aepLite.set') || '{}'));
 if (!SET.snapFree) { SET.snap = 0; SET.snapFree = 1; }   /* 24.12.: Markieren standardmaessig stufenlos (Raster aus) */
 function saveSet() { try { localStorage.setItem('aepLite.set', JSON.stringify(SET)); } catch (e) { } }
 

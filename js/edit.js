@@ -106,6 +106,7 @@ async function recordDone(res, cur, mode, metUsed, ciUsed) {
       if (r.tp > -100 && Math.abs(g) >= 0.05) { const k = lin(g), st = tr.R !== tr.L, L = tr.L.slice(), R = st ? tr.R.slice() : L; for (let i = 0; i < L.length; i++) L[i] *= k; if (st) for (let i = 0; i < R.length; i++) R[i] *= k;
         tr.L = L; tr.R = R; tr.ver++; tr.calOk = false; note += ' · lauteste Stelle auf −6 dB (' + (g > 0 ? '+' : '') + g.toFixed(1).replace('.', ',') + ' dB)'; } } catch (e) { } }
   afterChange();
+  if (SET.autoSplit && cur === 1 && mode === 'new') setTimeout(() => toolSplit(1, true), 300);   /* gleichzeitig gesungen + gespielt: automatisch trennen */
   let pk = 0; for (let i = 0; i < res.L.length; i += 3) { const v = Math.abs(res.L[i]); if (v > pk) pk = v; }
   const pdb = 20 * Math.log10(pk + 1e-9);
   if (pdb < -30) msg('⚠ Die Aufnahme ist sehr leise (lauteste Stelle ' + Math.round(pdb) + ' dB). Mikrofon richtig gewählt? ⚙ Einstellungen.', 1);
@@ -256,4 +257,27 @@ async function saveMastered(which, fmt, share) {
       msg('„' + nm + '“ ' + how + ' ✓  Spotify-fertig: ' + dbs(I.lufs) + ' LUFS · ' + dbs(I.tp) + ' dBTP.');
     }
   } catch (e) { msg('Speichern hat nicht geklappt: ' + e.message + ' (zu wenig Speicher? Browser neu starten)', 1); } finally { busy(); }
+}
+
+/* ---------- Spuren trennen: Gesang + Gitarre aus einer Aufnahme (KI, im Browser) ---------- */
+let SEPW = null;
+async function norm6(tr) { const r = await W.call('peak6', { L: tr.L, R: tr.R }); let g = -6 - r.tp; if (g > 40) g = 40; if (!(r.tp > -100) || Math.abs(g) < 0.05) return tr;
+  const k = lin(g), st = tr.R !== tr.L, L = tr.L.slice(), R = st ? tr.R.slice() : L; for (let i = 0; i < L.length; i++) L[i] *= k; if (st) for (let i = 0; i < R.length; i++) R[i] *= k; return { L, R }; }
+async function toolSplit(src, auto) {
+  src = src == null ? 1 : src;
+  if (!hasTrack(src)) { msg('Auf der Spur „' + TRK[src].name + '“ ist noch keine Aufnahme.'); return; }
+  if (!auto && hasTrack(0) && src === 1 && !(await askYes('Auf der Gitarrenspur ist schon eine Aufnahme. Sie wird durch die abgetrennte Gitarre ersetzt („↶ Zurück“ holt beides zurück). Weiter?'))) return;
+  if (V.state !== 'stop') await stopAll();
+  if (!SEPW) SEPW = new Worker('js/sepworker.js');
+  busy('Trenne Gesang und Gitarre … (Start)');
+  const tr = P.t[src];
+  try {
+    const r = await new Promise((ok, no) => { SEPW.onmessage = (e) => { const d = e.data; if (d.err) no(new Error(d.err)); else if (d.done) ok(d); else if (d.txt) busy(d.txt); };
+      SEPW.onerror = (e) => no(new Error(e.message || 'Worker-Fehler')); SEPW.postMessage({ L: tr.L, R: tr.R, sr: SR }); });
+    let v = r.v, a = r.a;
+    if (SET.autoNorm) { v = await norm6(v); a = await norm6(a); }
+    undoPush(); setTrack(1, v); setTrack(0, a); P.t[1].kind = P.t[1].kind === 2 ? 2 : 1;
+    msg('Getrennt ✓ Gesang liegt auf „Gesang“, die Gitarre auf „Gitarre“ (' + Math.round(r.secs) + ' s gerechnet). „↶ Zurück“ holt die gemeinsame Aufnahme zurück.');
+  } catch (e) { msg('Trennen hat nicht geklappt: ' + e.message + (/fetch|Modell/.test(e.message) ? ' – beim ersten Mal ist Internet nötig (Modell laden).' : ''), 1); }
+  finally { busy(); }
 }
