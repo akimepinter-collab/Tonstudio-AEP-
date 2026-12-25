@@ -136,3 +136,14 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; }
 .dlg table.mt td { padding:3px 10px 3px 0; vertical-align:top; }
 .dlg table.mt td:first-child { color:var(--mute); }
 .dlg .warnp { background:#fff7e8; border:1px solid #e9a43a; border-radius:8px; padding:6px 9px; font-size:13.5px; }
+
+/* Tonhoehen-Editor */
+#pitchEd { position:fixed; inset:0; z-index:40; background:#fff; display:flex; flex-direction:column; }
+#pitchEd .pehead { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; background:var(--navy); color:#fff; }
+#pitchEd .pehead h2 { font-size:16px; margin:0 8px 0 0; }
+#pitchEd .pesl { display:flex; align-items:center; gap:6px; font-size:13px; background:var(--navy2); padding:4px 10px; border-radius:20px; }
+#pitchEd .pesl input { width:120px; }
+#pitchEd .pesl b { min-width:40px; text-align:right; }
+#pitchEd .grow { flex:1; }
+#peCv { flex:1; width:100%; min-height:0; touch-action:none; display:block; }
+#peInfo { padding:6px 12px; font-size:13px; color:var(--mute); border-top:1px solid var(--line); min-height:20px; }

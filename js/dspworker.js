@@ -1,6 +1,6 @@
 /* Rechen-Worker: alles Schwere (Effekte einmessen, Mixdown, Quantisieren, Klick entfernen, Gitarre reparieren,
  * Gesang stimmen, WAV/MP3 erzeugen) laeuft hier, damit die Bedienung fluessig bleibt. */
-importScripts('core.js', 'master.js');
+importScripts('core.js', 'master.js', 'pitchdsp.js');
 let C = null; const SR = 48000;
 let lameOk = false;
 function mp3Lib() { if (!lameOk) { importScripts('lame.min.js'); lameOk = true; } }
@@ -72,6 +72,9 @@ function mp3I(x, sr, ch, kbps) {   /* MP3 mit fester Bitrate (CBR) */
 }
 
 const jobs = {
+  /* Tonhoehen-Editor */
+  pitchAnalyze(d) { const r = PD.analyze(d.L, d.R, SR); return { hop: r.hop, pitch: r.pitch, rms: r.rms, notes: r.notes, transfer: [r.pitch.buffer, r.rms.buffer] }; },
+  pitchRender(d) { const r = PD.render(d.L, d.R, SR, { pitch: d.pitch, hop: d.hop }, d.notes, d.drift || 0); const tr = [r.L.buffer]; if (r.R !== r.L) tr.push(r.R.buffer); return { L: r.L, R: r.R, transfer: tr }; },
   /* Speichern mit Mastering: kind 2 = Hoerbuch (ACX), sonst Spotify (-14 LUFS, -1 dBTP) */
   master(d) {
     let n = 0; for (const t of d.tracks) if (t) n = Math.max(n, t.L.length); if (!n) return { ok: 0 };

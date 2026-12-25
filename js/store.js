@@ -1,6 +1,6 @@
 /* Zustand, Einstellungen, Song-Speicher (IndexedDB), Rueckgaengig, Rechen-Worker. */
 'use strict';
-const STAND = 'Stand 24.12. 13:05';
+const STAND = 'Stand 25.12. 16:00';
 const SR = 48000;
 const TRK = [{ name: 'Gitarre', col: '#e2832a', bg: '#fdeedd' }, { name: 'Gesang', col: '#159a9c', bg: '#dff4f3' }];
 const SIG_BEATS = [4, 3, 6, 2], SIG_N = ['4/4', '3/4', '6/8', '2/4'];
