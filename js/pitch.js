@@ -239,7 +239,9 @@ function peWheel(e) { e.preventDefault(); const g = peGeom(), p = pePt(e);
   PE.dirty = true; }
 function peKey(e) {
   if (!PE.open) return; const k = e.key;
-  if (k === ' ') { e.preventDefault(); e.stopPropagation(); PE.play ? peStop() : pePlay(); return; }
+  if (k === ' ') { e.preventDefault(); e.stopPropagation(); const now = performance.now();
+    if (now - (PE.spT || 0) < 380) { PE.spT = 0; const was = PE.spWas; peStop(); const r = PE.loop ? peLoopReg() : null; PE.pos = r ? r[0] / SR : 0; if (PE.pos < PE.v0 || PE.pos > PE.v0 + PE.span) PE.v0 = Math.max(0, PE.pos - PE.span * 0.05); PE.dirty = true; if (was) pePlay(); return; }   /* zweimal = an den Anfang */
+    PE.spT = now; PE.spWas = !!PE.play; PE.play ? peStop() : pePlay(); return; }
   if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'Z')) { e.preventDefault(); e.stopPropagation(); e.shiftKey ? peRedo() : peUndo(); return; }
   if ((e.ctrlKey || e.metaKey) && (k === 'y' || k === 'Y')) { e.preventDefault(); e.stopPropagation(); peRedo(); return; }
   if ((e.ctrlKey || e.metaKey) && (k === 'a' || k === 'A')) { e.preventDefault(); e.stopPropagation(); PE.notes.forEach((_, i) => PE.sel.add(i)); PE.dirty = true; peUi(); return; }

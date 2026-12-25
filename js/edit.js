@@ -266,7 +266,6 @@ async function norm6(tr) { const r = await W.call('peak6', { L: tr.L, R: tr.R })
 async function toolSplit(src, auto) {
   src = src == null ? 1 : src;
   if (!hasTrack(src)) { msg('Auf der Spur „' + TRK[src].name + '“ ist noch keine Aufnahme.'); return; }
-  if (!auto && hasTrack(0) && src === 1 && !(await askYes('Auf der Gitarrenspur ist schon eine Aufnahme. Sie wird durch die abgetrennte Gitarre ersetzt („↶ Zurück“ holt beides zurück). Weiter?'))) return;
   if (V.state !== 'stop') await stopAll();
   if (!SEPW) SEPW = new Worker('js/sepworker.js');
   busy('Trenne Gesang und Gitarre … (Start)');

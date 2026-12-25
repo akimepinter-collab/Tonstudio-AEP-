@@ -9,7 +9,7 @@ import sys
 D='/usr/share/fonts/truetype/dejavu/'
 pdfmetrics.registerFont(TTFont('DV', D+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('DVB', D+'DejaVuSans-Bold.ttf'))
 from reportlab.pdfbase.pdfmetrics import registerFontFamily; registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
-STAND='Stand 25.12.2026, 17:15'
+STAND='Stand 25.12.2026, 21:20'
 N=ParagraphStyle('n', fontName='DV', fontSize=10.3, leading=14.2, spaceAfter=4, textColor=HexColor('#1b2540'))
 B=ParagraphStyle('b', parent=N, leftIndent=12, bulletIndent=2)
 H=ParagraphStyle('h', fontName='DVB', fontSize=14, leading=18, spaceBefore=10, spaceAfter=5, textColor=HexColor('#2b56c6'))
@@ -41,13 +41,13 @@ b('In die Welle genau an die Stelle klicken – der Cursor steht stufenlos dort,
 b('Den roten Knopf ● drücken. Es kommt <b>immer ein Takt Vorzähler</b>; dabei hörst du deine Aufnahme bis zu dieser Stelle. Dann weitersprechen oder -spielen.')
 b('Alles <b>vor</b> der Stelle bleibt, alles <b>dahinter</b> wird durch das Neue ersetzt. ↶ Zurück holt die alte Fassung zurück.')
 b('Der lila Knopf (Einfügen) schiebt das Neue dagegen dazwischen – der alte Rest bleibt hinten dran.')
-b('Mit eingeschaltetem Metronom beginnt beides auf der 1 des Takts, ohne Metronom genau an der geklickten Stelle. Steht der Cursor ganz am Anfang, ist es eine komplett neue Aufnahme (mit Rückfrage).')
+b('Mit eingeschaltetem Metronom beginnt beides auf der 1 des Takts, ohne Metronom genau an der geklickten Stelle. Steht der Cursor ganz am Anfang, ist es eine komplett neue Aufnahme – ohne Rückfrage; „↶ Zurück“ holt die alte zurück.')
 h('4. Welle, Markieren, Scrollen')
 b('<b>Markieren:</b> linke Maustaste gedrückt halten und seitlich ziehen (am Tablet: mit dem Finger). Umschalt+Klick markiert vom Cursor bis zur Klick-Stelle. Dann z. B. Entf-Taste oder „Löschen“, „Ausschneiden“, „Stille“ …')
 b('„Raster ▾“ gilt nur fürs Markieren und steht ab Werk auf „aus“ (stufenlos). Für Musik kann man es auf Takt, Viertel usw. stellen.')
 b('<b>Scrollbalken</b> unter den Spuren: ziehen = durch die Aufnahme fahren, daneben klicken = dorthin springen. Bei Aufnahme und Wiedergabe läuft die Ansicht mit.')
 b('Mausrad = Zoom, Umschalt+Mausrad = verschieben, „Zoom +/−“, „Alles“, „Auswahl“. Am Tablet: zwei Finger.')
-b('Leertaste = Abspielen/Pause, R = Aufnahme, Strg+Z / Strg+Y = Zurück/Vor.')
+b('Leertaste = Abspielen/Stopp, zweimal schnell = an den Anfang, R = Aufnahme, Strg+Z / Strg+Y = Zurück/Vor.')
 h('5. Effekte')
 p('Spur-Knöpfe: M = stumm, FX = Effekte an/aus, ▾ = Effekt-Fenster, −/+ = Lautstärke, × = Spur leeren. Kette: Equalizer › Spitzen-Fänger › Wärme › Delay › Hall. Mit und ohne Effekte kommt die Spur immer gleich laut heraus – nur der Klang ändert sich. Presets ▾: eigene Einstellungen speichern; Vorlagen „Gesang – warm &amp; sonor“, „Sprache / Hörbuch“, „Akustikgitarre“.')
 h('6. Tonhöhe bearbeiten – wie Melodyne')
@@ -58,7 +58,7 @@ b('<b>Länger/kürzer:</b> den vorderen oder hinteren Rand der Note anfassen und
 b('<b>Vorhören:</b> Mit der Maus auf eine Note fahren – sie erklingt sofort, ohne Abspielen. Beim Hoch-/Runterziehen hörst du sie in der neuen Tonhöhe. Abschalten: Knopf „🔊 Vorhören“.')
 b('Doppelklick = Note genau auf den Ton. ↑/↓ = einen Halbton. Leerfläche ziehen = mehrere Noten wählen, Strg+A = alle. ↶/↷ im Fenster.')
 b('<b>Zoomen:</b> Mausrad = Zeit. <b>Höhe</b> (mehr oder weniger Töne): Strg+Mausrad, Mausrad über der Tastatur links oder die Knöpfe „Höhe +/−“. „Alles“ zeigt die ganze Spur. Umschalt+Mausrad = seitlich, Alt+Mausrad oder links an der Tastatur ziehen = höher/tiefer. Darunter der Scrollbalken.')
-b('<b>Unten dieselben Knöpfe wie im Hauptfenster:</b> ⏮ an den Anfang, ▶ Abspielen (grün), ⏹ Stopp, 🔁 Schleife. <b>Leertaste</b> = Abspielen, nochmal = Stopp (auch im Hauptfenster).')
+b('<b>Unten dieselben Knöpfe wie im Hauptfenster:</b> ⏮ an den Anfang, ▶ Abspielen (grün), ⏹ Stopp, 🔁 Schleife. <b>Leertaste</b> = Abspielen, nochmal = Stopp, <b>zweimal schnell</b> = zurück an den Anfang (auch im Hauptfenster).')
 b('<b>Schleife:</b> 🔁 einschalten und Noten wählen (anklicken oder auf der freien Fläche einen Rahmen aufziehen) – genau dieser Bereich läuft immer wieder (oben grün markiert). Neue Auswahl während des Abspielens = die Schleife springt mit.')
 b('▶ spielt die Korrektur ab (auf Wunsch mit der anderen Spur, Knopf „… mithören“). „Übernehmen“ rechnet sie ein, „↶ Zurück“ im Hauptfenster holt das Original zurück.')
 p('Das Werkzeug ist für einstimmiges Material gedacht: Gesang, Sprache, einzelne Gitarrentöne. Akkorde auf der Gitarre kann es nicht auseinandernehmen.')
