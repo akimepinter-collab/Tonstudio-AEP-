@@ -9,7 +9,7 @@ import sys
 D='/usr/share/fonts/truetype/dejavu/'
 pdfmetrics.registerFont(TTFont('DV', D+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('DVB', D+'DejaVuSans-Bold.ttf'))
 from reportlab.pdfbase.pdfmetrics import registerFontFamily; registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
-STAND='Stand 25.12.2026, 16:40'
+STAND='Stand 25.12.2026, 17:15'
 N=ParagraphStyle('n', fontName='DV', fontSize=10.3, leading=14.2, spaceAfter=4, textColor=HexColor('#1b2540'))
 B=ParagraphStyle('b', parent=N, leftIndent=12, bulletIndent=2)
 H=ParagraphStyle('h', fontName='DVB', fontSize=14, leading=18, spaceBefore=10, spaceAfter=5, textColor=HexColor('#2b56c6'))
@@ -57,8 +57,10 @@ b('<b>Einzelne Note verschieben:</b> in der Mitte anfassen. Hoch/runter geht stu
 b('<b>Länger/kürzer:</b> den vorderen oder hinteren Rand der Note anfassen und ziehen.')
 b('<b>Vorhören:</b> Mit der Maus auf eine Note fahren – sie erklingt sofort, ohne Abspielen. Beim Hoch-/Runterziehen hörst du sie in der neuen Tonhöhe. Abschalten: Knopf „🔊 Vorhören“.')
 b('Doppelklick = Note genau auf den Ton. ↑/↓ = einen Halbton. Leerfläche ziehen = mehrere Noten wählen, Strg+A = alle. ↶/↷ im Fenster.')
-b('Mausrad = Zoom, Umschalt+Mausrad = seitlich, Alt+Mausrad oder links an der Tastatur ziehen = höher/tiefer. Unten der Scrollbalken.')
-b('▶ spielt die Korrektur ab (auf Wunsch mit der anderen Spur). „Übernehmen“ rechnet sie ein, „↶ Zurück“ im Hauptfenster holt das Original zurück.')
+b('<b>Zoomen:</b> Mausrad = Zeit. <b>Höhe</b> (mehr oder weniger Töne): Strg+Mausrad, Mausrad über der Tastatur links oder die Knöpfe „Höhe +/−“. „Alles“ zeigt die ganze Spur. Umschalt+Mausrad = seitlich, Alt+Mausrad oder links an der Tastatur ziehen = höher/tiefer. Darunter der Scrollbalken.')
+b('<b>Unten dieselben Knöpfe wie im Hauptfenster:</b> ⏮ an den Anfang, ▶ Abspielen (grün), ⏹ Stopp, 🔁 Schleife. <b>Leertaste</b> = Abspielen, nochmal = Stopp (auch im Hauptfenster).')
+b('<b>Schleife:</b> 🔁 einschalten und Noten wählen (anklicken oder auf der freien Fläche einen Rahmen aufziehen) – genau dieser Bereich läuft immer wieder (oben grün markiert). Neue Auswahl während des Abspielens = die Schleife springt mit.')
+b('▶ spielt die Korrektur ab (auf Wunsch mit der anderen Spur, Knopf „… mithören“). „Übernehmen“ rechnet sie ein, „↶ Zurück“ im Hauptfenster holt das Original zurück.')
 p('Das Werkzeug ist für einstimmiges Material gedacht: Gesang, Sprache, einzelne Gitarrentöne. Akkorde auf der Gitarre kann es nicht auseinandernehmen.')
 h('7. Gesang und Gitarre trennen')
 p('Wenn du gleichzeitig singst und Gitarre spielst, landet beides auf einer Spur. Werkzeuge ▾ › „⇅ Gesang und Gitarre trennen“ zerlegt die Aufnahme mit einer KI: der Gesang kommt auf die Spur „Gesang“, die Gitarre auf „Gitarre“. Danach kannst du beide getrennt bearbeiten – auch im Tonhöhen-Editor.')

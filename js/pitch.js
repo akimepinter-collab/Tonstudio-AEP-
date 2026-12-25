@@ -26,14 +26,19 @@ async function openPitch(t) {
   const el = document.createElement('div'); el.id = 'pitchEd'; document.body.appendChild(el); PE.el = el;
   el.innerHTML = `<div class="pehead">
       <h2>Tonhöhe · ${TRK[t].name}</h2>
-      <button class="pill" id="peP">▶ Abspielen</button><button class="pill" id="peO">${TRK[1 - t].name} mithören</button><button class="pill on" id="peV" title="Maus auf eine Note = Note hören">🔊 Vorhören</button>
+      <button class="pill" id="peO">${TRK[1 - t].name} mithören</button><button class="pill on" id="peV" title="Maus auf eine Note = Note hören">🔊 Vorhören</button>
       <span class="pesl" title="Zieht alle Noten zum richtigen Ton – stufenlos">Korrektur <input type="range" id="peA" min="0" max="100" step="1" value="0"><b id="peAv">0 %</b></span>
       <span class="pesl" title="Glättet langsames Wackeln in der Note, Vibrato bleibt">Schwankung <input type="range" id="peD" min="0" max="100" step="1" value="0"><b id="peDv">0 %</b></span>
       <button class="pill" id="peK"></button>
       <button class="pill" id="peU">↶</button><button class="pill" id="peR">↷</button>
       <button class="pill" id="peZ">Einzeln zurücksetzen</button>
       <div class="grow"></div><button class="pill" id="peX">Abbrechen</button><button class="pill" id="peOk" style="background:#3fbf6f;color:#06240f">Übernehmen</button></div>
-    <canvas id="peCv"></canvas><div id="peInfo"></div>`;
+    <canvas id="peCv"></canvas>
+    <footer class="petrans"><button class="round s" id="peRw" title="An den Anfang (der Auswahl)">⏮</button><button class="round m play" id="peP" title="Abspielen / Stopp (Leertaste)">▶</button>
+      <button class="round m" id="peS" title="Stopp">⏹</button><button class="round s" id="peL" title="Schleife: gewählte Noten immer wieder spielen">🔁</button>
+      <span class="pezoom"><button class="pill" id="peZh-" title="Zeit verkleinern">Zoom −</button><button class="pill" id="peZh+" title="Zeit vergrößern">Zoom +</button>
+      <button class="pill" id="peZv-" title="Mehr Töne sehen">Höhe −</button><button class="pill" id="peZv+" title="Töne größer">Höhe +</button><button class="pill" id="peZa">Alles</button></span></footer>
+    <div id="peInfo"></div>`;
   const $p = id => document.getElementById(id);
   const A = $p('peA'), D = $p('peD');
   A.oninput = () => { if (!PE.slUndo) { peUndoPush(); PE.slUndo = 1; } PE.amount = A.value / 100; $p('peAv').textContent = A.value + ' %'; peChanged(); };
@@ -43,6 +48,13 @@ async function openPitch(t) {
   $p('peU').onclick = peUndo; $p('peR').onclick = peRedo;
   $p('peZ').onclick = () => { const s = PE.sel.size ? [...PE.sel] : PE.notes.map((_, i) => i); peUndoPush(); for (const i of s) { const n = PE.notes[i]; n.man = null; n.s2 = n.a * H; n.e2 = n.b * H; } peChanged(); };
   $p('peP').onclick = () => PE.play ? peStop() : pePlay();
+  $p('peS').onclick = () => { if (PE.play) peStop(); else { PE.pos = peLoopReg() ? peLoopReg()[0] / SR : 0; PE.dirty = true; } };
+  $p('peRw').onclick = () => { const r = peLoopReg(); PE.pos = r ? r[0] / SR : 0; if (PE.pos < PE.v0 || PE.pos > PE.v0 + PE.span) PE.v0 = Math.max(0, PE.pos - PE.span * 0.1); PE.dirty = true; if (PE.play) { peStop(); pePlay(); } };
+  PE.loop = !!V.loop; $p('peL').onclick = () => { PE.loop = !PE.loop; peUi(); msg(PE.loop ? 'Schleife an: die gewählten Noten werden immer wieder gespielt (Noten anklicken oder Bereich aufziehen).' : 'Schleife aus.'); if (PE.play) { const p = peNow(); peStop(); PE.pos = p; pePlay(); } };
+  const zt = k => { const c = PE.v0 + PE.span / 2; PE.span = Math.max(0.3, Math.min(peTotal(), PE.span * k)); PE.v0 = Math.max(0, c - PE.span / 2); PE.dirty = true; };
+  const zv = k => { PE.pRange = Math.max(6, Math.min(72, PE.pRange * k)); PE.dirty = true; };
+  $p('peZh-').onclick = () => zt(1.4); $p('peZh+').onclick = () => zt(1 / 1.4); $p('peZv-').onclick = () => zv(1.25); $p('peZv+').onclick = () => zv(0.8);
+  $p('peZa').onclick = () => { PE.v0 = 0; PE.span = peTotal(); const cs = PE.notes.map(n => peCur(n)); const lo = Math.min(...cs), hi = Math.max(...cs); PE.pMid = (lo + hi) / 2; PE.pRange = Math.max(12, hi - lo + 4); PE.dirty = true; };
   $p('peO').onclick = () => { PE.other = !PE.other; peUi(); if (PE.play) { peStop(); pePlay(); } };
   $p('peX').onclick = async () => { if (peEdited() && !(await askYes('Änderungen verwerfen?'))) return; peClose(); };
   $p('peOk').onclick = peApply;
@@ -67,7 +79,7 @@ function peUi() { const $p = id => document.getElementById(id); if (!$p('peA')) 
   $p('peD').value = Math.round(PE.drift * 100); $p('peDv').textContent = Math.round(PE.drift * 100) + ' %';
   $p('peK').textContent = 'Einrasten: ' + (PE.useKey && P.key ? KEY_NAME[P.key] : 'Halbtöne'); $p('peK').classList.toggle('on', !!(PE.useKey && P.key));
   $p('peU').disabled = !PE.und.length; $p('peR').disabled = !PE.red.length; $p('peO').classList.toggle('on', !!PE.other); $p('peO').disabled = !hasTrack(1 - PE.t);
-  $p('peP').textContent = PE.play ? '■ Stopp' : '▶ Abspielen'; $p('peZ').textContent = PE.sel.size ? 'Auswahl zurücksetzen' : 'Einzelnes zurücksetzen'; }
+  $p('peP').textContent = PE.play ? '⏸' : '▶'; $p('peL').classList.toggle('on', !!PE.loop); $p('peZ').textContent = PE.sel.size ? 'Auswahl zurücksetzen' : 'Einzelnes zurücksetzen'; }
 function peClose() { peAudStop(); peStop(); window.removeEventListener('keydown', PE.key, true); window.removeEventListener('resize', PE.rs); cancelAnimationFrame(PE.raf); PE.el.remove(); PE.open = false; PE.rend = null; PE.an = null; }
 
 /* ---------- Geometrie ---------- */
@@ -125,6 +137,8 @@ function peDraw() {
   /* Ziehen: Zielton anzeigen */
   if (PE.drag && PE.drag.kind === 'M' && PE.drag.moved) { const nt = PE.notes[PE.drag.i], m = PE.drag.snapTo; if (m != null) { const y = pY(m, g); c.fillStyle = 'rgba(240,162,58,.18)'; c.fillRect(g.x0, y - g.rowH / 2, g.w, g.rowH); } }
   c.restore();
+  /* Schleifen-Bereich im Lineal */
+  { const lr = peLoopReg(); if (lr && PE.loop) { const a = pX(lr[0] / SR, g), b = pX(lr[1] / SR, g); c.fillStyle = 'rgba(63,191,111,.35)'; c.fillRect(Math.max(g.x0, a), 2, Math.max(0, b - Math.max(g.x0, a)), PRUL - 4); } }
   /* Abspielkopf */
   const xp = pX(PE.pos, g); if (xp >= g.x0) { c.fillStyle = PE.play ? '#d64034' : '#18285a'; c.fillRect(xp - 1, 0, 2, Hh - PSB); }
   /* Scrollbalken */
@@ -139,7 +153,7 @@ function peDriftAt(nt, k) { if (!PE.drift) return 0; /* nur Anzeige: gleitender 
     for (let j = len - 1, w = sl[len - 1]; j >= 0; j--) { w += (sl[j] - w) * 0.06; sl[j] = (sl[j] + w) * 0.5; } nt.sl = sl; }
   return Math.max(-1.5, Math.min(1.5, nt.sl[k])) * PE.drift; }
 function peInfo() { const el = document.getElementById('peInfo'); if (!el) return; const i = PE.drag && PE.drag.i != null ? PE.drag.i : (PE.sel.size === 1 ? [...PE.sel][0] : PE.hover);
-  if (i == null || i < 0 || !PE.notes[i]) { el.textContent = PE.notes.length + ' Noten · Mausrad = Zoom, Umschalt+Mausrad = verschieben, Alt+Mausrad = Tonhöhe rauf/runter · Leerfläche ziehen = mehrere Noten wählen · Strg+A = alle'; return; }
+  if (i == null || i < 0 || !PE.notes[i]) { el.textContent = PE.notes.length + ' Noten · Mausrad = Zoom (Zeit) · Strg+Mausrad oder Mausrad über der Tastatur = Höhe zoomen · Umschalt+Mausrad = seitlich · Alt+Mausrad = höher/tiefer · Leerfläche ziehen = Noten wählen (mit 🔁 = Schleife) · Leertaste = Abspielen/Stopp'; return; }
   const nt = PE.notes[i], cur = peCur(nt), o = Math.round((nt.c - Math.round(nt.c)) * 100), ct = Math.round((cur - Math.round(cur)) * 100), f = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v);
   el.textContent = 'Note: gesungen ' + nName(nt.c) + ' ' + f(o) + ' Cent  →  jetzt ' + nName(cur) + ' ' + f(ct) + ' Cent' + (nt.man != null ? ' (von Hand)' : '') + ' · Länge ' + ((nt.e2 - nt.s2) / SR).toFixed(2).replace('.', ',') + ' s' + (PE.sel.size > 1 ? ' · ' + PE.sel.size + ' Noten gewählt' : ''); }
 
@@ -211,12 +225,15 @@ function peUp(e) {
     for (const b of d.base) { const n = PE.notes[b.j], dm = n.man - b.cur; n.man = Math.abs(dm) < 0.12 ? b.man0 : (e.altKey ? n.man : peTgt(n.man)); }   /* nur waagerecht bewegt: Tonhoehe bleibt wie sie war */
     peChanged(); }
   else if ((d.kind === 'L' || d.kind === 'R') && d.moved) peChanged();
+  else if (PE.play && PE.loop && (d.kind === 'box' || d.kind === 'M' || d.kind === 'L' || d.kind === 'R')) { peStop(); pePlay(); }   /* neue Auswahl: Schleife springt mit */
   PE.dirty = true; peUi();
 }
 function peDbl(e) { const p = pePt(e), h = peHit(p.x, p.y); if (!h) return; peUndoPush(); const sel = PE.sel.has(h.i) ? [...PE.sel] : [h.i]; for (const i of sel) PE.notes[i].man = peTgt(PE.notes[i].c); peChanged(); }
 function peWheel(e) { e.preventDefault(); const g = peGeom(), p = pePt(e);
   if (e.altKey) { PE.pMid += (e.deltaY > 0 ? -1 : 1) * 2; }
-  else if (e.ctrlKey) { PE.pRange = Math.max(8, Math.min(60, PE.pRange * (e.deltaY > 0 ? 1.12 : 0.89))); }
+  else if (e.ctrlKey || p.x < PK) {   /* Hoehe zoomen: Strg+Mausrad oder Mausrad ueber der Tastatur links – um die Stelle unter der Maus */
+    const m = pM(p.y, g), k = e.deltaY > 0 ? 1.12 : 0.89, nr = Math.max(6, Math.min(72, PE.pRange * k)); const fr = (p.y - PRUL) / (g.H - PRUL - PSB);
+    PE.pRange = nr; PE.pMid = m + nr / 2 - fr * nr; }
   else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { PE.v0 = Math.max(0, PE.v0 + (e.deltaX || e.deltaY) / g.w * PE.span); }
   else { const t = pS(p.x, g), k = e.deltaY > 0 ? 1.18 : 0.85; PE.span = Math.max(0.3, Math.min(peTotal(), PE.span * k)); PE.v0 = Math.max(0, t - (p.x - g.x0) / g.w * PE.span); }
   PE.dirty = true; }
@@ -238,20 +255,23 @@ async function peRender() {
   const tr = P.t[PE.t]; PE.rendering = true;
   try { const r = await W.call('pitchRender', { L: tr.L, R: tr.R, pitch: PE.an.pitch, hop: PE.H, notes: peJob(), drift: PE.drift }); PE.rend = r; PE.rendKey = key; return r; }
   finally { PE.rendering = false; } }
-function peNow() { if (!PE.play) return PE.pos; return PE.play.from + (E.ctx.currentTime - PE.play.t0); }
+function peNow() { if (!PE.play) return PE.pos; const el = E.ctx.currentTime - PE.play.t0; return PE.play.loopLen ? PE.play.from + ((el % PE.play.loopLen) + PE.play.loopLen) % PE.play.loopLen : PE.play.from + el; }
+function peLoopReg() { if (!PE.sel.size) return null; let a = Infinity, b = 0; for (const i of PE.sel) { a = Math.min(a, PE.notes[i].s2); b = Math.max(b, PE.notes[i].e2); } return [Math.max(0, Math.round(a - 0.06 * SR)), Math.round(b + 0.06 * SR)]; }
 async function pePlay() {
   if (!(await ensureAudio())) return; const ctx = E.ctx; if (ctx.state !== 'running') await ctx.resume();
   const needs = PE.rendKey !== peSnap(); if (needs) busy('Rechne die Korrektur …');
   let r; try { r = peEdited() ? await peRender() : { L: P.t[PE.t].L, R: P.t[PE.t].R }; } catch (e) { busy(); msg('Umrechnen hat nicht geklappt: ' + e.message, 1); return; } busy();
-  const o = PE.other && hasTrack(1 - PE.t) ? P.t[1 - PE.t] : null, n = Math.max(r.L.length, o ? o.L.length : 0), from = Math.min(PE.pos, n / SR - 0.05);
-  const st = Math.max(0, Math.round(from * SR)), len = n - st; if (len <= 0) return;
+  const o = PE.other && hasTrack(1 - PE.t) ? P.t[1 - PE.t] : null, n = Math.max(r.L.length, o ? o.L.length : 0), lr = PE.loop ? peLoopReg() : null;
+  const from = lr ? lr[0] / SR : Math.min(PE.pos, n / SR - 0.05);
+  const st = Math.max(0, Math.round(from * SR)), len = lr ? Math.min(n, lr[1]) - st : n - st; if (len <= 0) return;
   const buf = ctx.createBuffer(2, len, SR), bl = buf.getChannelData(0), br = buf.getChannelData(1);
   const gT = lin(P.t[PE.t].gainDb || 0);
   for (let i = 0; i < len && st + i < r.L.length; i++) { bl[i] = r.L[st + i] * gT; br[i] = r.R[st + i] * gT; }
   if (o) { const gO = lin(o.gainDb || 0) * (o.mute ? 0 : 1); for (let i = 0; i < len && st + i < o.L.length; i++) { bl[i] += o.L[st + i] * gO; br[i] += o.R[st + i] * gO; } }
-  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(E.master || ctx.destination); const t0 = ctx.currentTime + 0.03; src.start(t0);
+  if (lr) { const f = Math.min(240, len >> 3); for (let i = 0; i < f; i++) { const k = i / f; bl[i] *= k; br[i] *= k; bl[len - 1 - i] *= k; br[len - 1 - i] *= k; } }   /* Schleife ohne Knacks */
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = !!lr; src.connect(E.master || ctx.destination); const t0 = ctx.currentTime + 0.03; src.start(t0);
   src.onended = () => { if (PE.play && PE.play.src === src) { PE.play = null; peUi(); PE.dirty = true; } };
-  PE.play = { src, t0, from: st / SR }; peUi();
+  PE.play = { src, t0, from: st / SR, loopLen: lr ? len / SR : 0 }; peUi();
 }
 function peStop() { if (PE.play) { const p = peNow(); try { PE.play.src.onended = null; PE.play.src.stop(); } catch (e) { } PE.play = null; PE.pos = p; } if (PE.el) peUi(); PE.dirty = true; }
 async function peApply() {

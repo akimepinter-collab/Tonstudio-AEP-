@@ -147,3 +147,8 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; }
 #pitchEd .grow { flex:1; }
 #peCv { flex:1; width:100%; min-height:0; touch-action:none; display:block; }
 #peInfo { padding:6px 12px; font-size:13px; color:var(--mute); border-top:1px solid var(--line); min-height:20px; }
+
+/* Abspielen ueberall gruen */
+#tPlay, .round.play { background:#2fa65a; }
+#pitchEd .petrans { display:flex; align-items:center; justify-content:center; gap:9px; padding:7px 8px; border-top:1px solid var(--line); background:var(--bg); flex-wrap:wrap; }
+#pitchEd .pezoom { display:flex; gap:6px; margin-left:14px; flex-wrap:wrap; }
