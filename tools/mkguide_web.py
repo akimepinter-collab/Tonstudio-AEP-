@@ -9,7 +9,7 @@ import sys
 D='/usr/share/fonts/truetype/dejavu/'
 pdfmetrics.registerFont(TTFont('DV', D+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('DVB', D+'DejaVuSans-Bold.ttf'))
 from reportlab.pdfbase.pdfmetrics import registerFontFamily; registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
-STAND='Stand 25.12.2026, 21:30'
+STAND='Stand 26.12.2026, 11:00'
 N=ParagraphStyle('n', fontName='DV', fontSize=10.3, leading=14.2, spaceAfter=4, textColor=HexColor('#1b2540'))
 B=ParagraphStyle('b', parent=N, leftIndent=12, bulletIndent=2)
 H=ParagraphStyle('h', fontName='DVB', fontSize=14, leading=18, spaceBefore=10, spaceAfter=5, textColor=HexColor('#2b56c6'))
@@ -46,7 +46,8 @@ b('Mit eingeschaltetem Metronom beginnt beides auf der 1 des Takts, ohne Metrono
 h('4. Welle, Markieren, Scrollen')
 b('<b>Markieren:</b> linke Maustaste gedrückt halten und seitlich ziehen (am Tablet: mit dem Finger). Umschalt+Klick markiert vom Cursor bis zur Klick-Stelle. Dann z. B. Entf-Taste oder „Löschen“, „Ausschneiden“, „Stille“ …')
 b('„Raster ▾“ gilt nur fürs Markieren und steht ab Werk auf „aus“ (stufenlos). Für Musik kann man es auf Takt, Viertel usw. stellen.')
-b('<b>Scrollbalken</b> unter den Spuren: ziehen = durch die Aufnahme fahren, daneben klicken = dorthin springen. Bei Aufnahme und Wiedergabe läuft die Ansicht mit.')
+b('<b>Scrollbalken</b> unter den Spuren: ziehen = durch die Aufnahme fahren, daneben klicken = dorthin springen. Bei Aufnahme und Wiedergabe läuft die Ansicht mit. Schiebst du beim Abspielen selbst (Scrollbalken, Mausrad), bleibt die Ansicht dort stehen und springt nicht zurück.')
+b('<b>Beim Abspielen vor- und zurückspulen:</b> oben im Takt-Lineal anfassen und ziehen – die Position wandert mit, beim Loslassen spielt es von dort weiter. Oder in die Welle klicken. Oder ←/→ = einen Takt zurück/vor (mit Umschalt 4 Takte). Das Lineal funktioniert genauso im Tonhöhen-Editor.')
 b('Mausrad = Zoom, Umschalt+Mausrad = verschieben, „Zoom +/−“, „Alles“, „Auswahl“. Am Tablet: zwei Finger.')
 b('Leertaste = Abspielen/Stopp, zweimal schnell = an den Anfang, R = Aufnahme, Strg+Z / Strg+Y = Zurück/Vor.')
 h('5. Effekte')

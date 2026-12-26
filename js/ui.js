@@ -109,10 +109,13 @@ async function laneAct(i, a) {
 /* Finger / Maus auf der Welle */
 function cvDown(e) {
   const r = CV.cv.getBoundingClientRect(); const p = { x: e.clientX - r.left, y: e.clientY - r.top }; CV.cv.setPointerCapture(e.pointerId); CV.ptrs.set(e.pointerId, p);
-  if (CV.ptrs.size === 2) { const q = [...CV.ptrs.values()]; CV.g = { pinch: true, d0: Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y), cx: (q[0].x + q[1].x) / 2, v0: V.v0, span: V.span }; return; }
+  if (CV.ptrs.size === 2) { if (V.state === 'play') V.follow = false; const q = [...CV.ptrs.values()]; CV.g = { pinch: true, d0: Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y), cx: (q[0].x + q[1].x) / 2, v0: V.v0, span: V.span }; return; }
   if (p.y >= CV.H - CV.sb) { const g = sbGeom(); CV.g = { sb: true, x0: p.x, v0: V.v0, T: g.T, w: g.w };
     if (p.x < g.a || p.x > g.b) { V.v0 = Math.max(0, Math.min(g.T - V.span, (p.x - g.x0) / g.w * g.T - V.span / 2)); CV.g.v0 = V.v0; }   /* daneben geklickt: dorthin springen */
     V.follow = false; redraw(); return; }
+  if (p.y < CV.rul && V.state !== 'rec') {   /* Takt-Lineal: anfassen und ziehen = Abspielposition verschieben (auch waehrend des Abspielens) */
+    CV.g = { rul: true, play: V.state === 'play' }; if (V.state === 'play') { E.stopSources(); V.state = 'stop'; updUi(); }
+    V.pos = Math.max(0, Math.min(tlLen(), Math.round(x2s(p.x)))); V.follow = true; redraw(); updUi(); return; }
   CV.g = { x0: p.x, y0: p.y, moved: false, sel: false, t0: performance.now(), mouse: e.pointerType === 'mouse', sh: e.shiftKey };
 }
 function cvMove(e) {
@@ -121,20 +124,23 @@ function cvMove(e) {
     const span = Math.max(0.05, Math.min(3600, g.span * g.d0 / Math.max(20, d))); const tAt = g.v0 + g.cx / CV.W * g.span; V.span = span; V.v0 = Math.max(0, tAt - cx / CV.W * span); redraw(); return; }
   if (g.pinch) return;
   if (g.sb) { V.v0 = Math.max(0, Math.min(g.T - V.span, g.v0 + (p.x - g.x0) / g.w * g.T)); redraw(); return; }
+  if (g.rul) { V.pos = Math.max(0, Math.min(tlLen(), Math.round(x2s(p.x)))); if (p.x > CV.W - 20) V.v0 += V.span * 0.02; if (p.x < 20 && V.v0 > 0) V.v0 = Math.max(0, V.v0 - V.span * 0.02); redraw(); $('time').textContent = fmtBar(V.pos); $('time2').textContent = fmtTime(V.pos / SR); return; }
   if (!g.moved && Math.abs(p.x - g.x0) > (g.mouse ? 4 : 9)) { g.moved = true; g.sel = true; if (V.state === 'rec') { g.sel = false; return; } const ln = lanes().find(l => g.y0 >= l.y && g.y0 < l.y + l.h); if (ln) V.cur = ln.t; g.a = g.sh && V.pos >= 0 ? V.pos : snapS(x2s(g.x0)); placeLaneUi(); }
   if (g.sel) { const b = snapS(x2s(p.x)); V.selA = Math.min(g.a, b); V.selB = Math.max(g.a, b); if (p.x > CV.W - 20) V.v0 += V.span * 0.02; if (p.x < 20 && V.v0 > 0) V.v0 = Math.max(0, V.v0 - V.span * 0.02); redraw(); updUi(); }
 }
 function cvUp(e) {
   const g = CV.g; CV.ptrs.delete(e.pointerId); if (!g) return; if (g.pinch) { if (!CV.ptrs.size) CV.g = null; return; }
   if (g.sb) { CV.g = null; redraw(); return; }
+  if (g.rul) { CV.g = null; if (g.play) play(true); redraw(); updUi(); return; }   /* losgelassen: von hier weiterspielen */
   if (!g.moved) { const ln = lanes().find(l => g.y0 >= l.y && g.y0 < l.y + l.h); if (ln && V.state !== 'rec') V.cur = ln.t;
     if (g.sh && V.state !== 'rec') { const s = Math.max(0, Math.round(x2s(g.x0))), a = V.pos; V.selA = Math.min(a, s); V.selB = Math.max(a, s); if (hasSel()) msg('Markiert: ' + fmtTime((V.selB - V.selA) / SR) + ' – jetzt z. B. Löschen, Ausschneiden …'); }
-    else { V.selA = V.selB = -1; const s = Math.max(0, Math.round(x2s(g.x0))); V.pos = s; if (V.state === 'play') play(true); }   /* Cursor: immer genau dort, wo geklickt wurde */
+    else { V.selA = V.selB = -1; const s = Math.max(0, Math.round(x2s(g.x0))); V.pos = s; V.follow = true; if (V.state === 'play') play(true); }   /* Cursor: immer genau dort, wo geklickt wurde */
     placeLaneUi(); }
   else if (g.sel && hasSel()) { V.pos = V.selA; msg('Markiert: ' + fmtTime((V.selB - V.selA) / SR) + ' – jetzt z. B. Löschen, Ausschneiden, Quantisieren …'); }
   CV.g = null; redraw(); updUi();
 }
 function cvWheel(e) { e.preventDefault(); const r = CV.cv.getBoundingClientRect(), x = e.clientX - r.left;
+  if (V.state === 'play') V.follow = false;   /* selbst geschoben/gezoomt: die Ansicht springt nicht zurueck */
   if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { V.v0 = Math.max(0, V.v0 + (e.deltaX || e.deltaY) / CV.W * V.span); }
   else { const tAt = V.v0 + x / CV.W * V.span, f = e.deltaY > 0 ? 1.25 : 0.8; V.span = Math.max(0.05, Math.min(3600, V.span * f)); V.v0 = Math.max(0, tAt - x / CV.W * V.span); }
   redraw(); }
@@ -152,7 +158,7 @@ async function play(restart) {
   let from = V.pos; playEnd = tlLen() + SR * 2;
   if (hasSel()) { if (!restart && (V.pos < V.selA || V.pos >= V.selB - SR / 20)) from = V.selA; playEnd = V.selB; }
   else if (from >= tlLen() - SR / 20) from = 0;
-  E.start(from, { met: !!SET.met, end: hasSel() ? playEnd : 0 }); V.state = 'play'; V.playFrom = from; updUi();
+  E.start(from, { met: !!SET.met, end: hasSel() ? playEnd : 0 }); V.state = 'play'; V.playFrom = from; V.pos = from; if (!restart) V.follow = true; updUi();
   if (!restart) msg(hasSel() ? (V.loop ? 'Spielt die Markierung in Schleife …' : 'Spielt den markierten Bereich …') : 'Spielt ab …');
 }
 async function stopAll() {
@@ -228,7 +234,7 @@ function tick() {
   if (CV.dirty) { CV.dirty = false; draw(); }
   requestAnimationFrame(tick);
 }
-function follow() { if (CV.g && CV.g.sb) return; const x = s2x(V.pos); if (x > CV.W * 0.85 || x < 0) { V.v0 = Math.max(0, V.pos / SR - V.span * 0.15); } }
+function follow() { if (CV.g && (CV.g.sb || CV.g.pinch)) return; if (V.follow === false) { const x = s2x(V.pos); if (x >= 0 && x <= CV.W * 0.85) V.follow = true; return; } const x = s2x(V.pos); if (x > CV.W * 0.85 || x < 0) { V.v0 = Math.max(0, V.pos / SR - V.span * 0.15); } }
 
 /* ---------- Werkzeugleisten ---------- */
 function mkBtn(row, label, fn, need, id) { const b = document.createElement('button'); b.className = 'pill'; b.textContent = label; if (need) b.dataset.need = need; if (id) b.id = id; b.onclick = (e) => { e.stopPropagation(); fn(b); }; $(row).appendChild(b); return b; }
@@ -334,7 +340,7 @@ function openHelp() { const p = $('panel'); p.classList.remove('hidden'); $('ove
   <h3>Aufnehmen</h3><p>Spur antippen (Gesang oben, Gitarre unten), dann den roten Knopf ⏺. Mit Vorzähler oder Metronom beginnt jede Aufnahme auf der 1 eines Takts. Nochmal ⏺ oder ⏹ = fertig. ▶ während der Aufnahme = fertig und gleich anhören. ⤵ (lila) fügt an der Cursor-Stelle ein – der Rest rückt nach hinten.</p>
   <p><b>Kopfhörer mit Kabel</b> benutzen. Einmal unter ⚙ „Verzögerung messen“ – dann liegt die Aufnahme genau auf dem Metronom. Das Mikrofon-Signal wird unverändert aufgenommen (kein EQ, kein Limiter). Zeigt der Pegel „ÜBERSTEUERT“, das Mikrofon leiser stellen.</p>
   <h3>Neu ab einer Stelle</h3><p>Versprochen? In die Welle an die Stelle tippen/klicken, dann ⏺. Es kommt immer ein Takt Vorzähler (dabei läuft deine Aufnahme bis zur Stelle mit), dann weitersprechen. Alles davor bleibt, ab der Stelle wird ersetzt. ↶ Zurück holt die alte Fassung. Mit Metronom startet es auf der 1 des Takts, ohne Metronom genau an der Stelle. Nach jeder Aufnahme wird die Spur so angehoben, dass die lauteste Stelle bei −6 dB liegt (nur die Lautstärke, abschaltbar unter ⚙).</p>
-  <h3>Welle</h3><p>Klicken/antippen = Cursor, stufenlos genau an die Stelle. Mit gedrückter linker Maustaste (oder dem Finger) seitlich ziehen = Bereich markieren; Umschalt+Klick = von Cursor bis hier markieren. „Raster ▾“ gilt nur fürs Markieren. Unten der Scrollbalken: ziehen = durch die Aufnahme fahren, daneben klicken = dorthin springen. Mausrad = Zoom, Umschalt+Mausrad = verschieben, zwei Finger = zoomen und verschieben.</p>
+  <h3>Welle</h3><p>Klicken/antippen = Cursor, stufenlos genau an die Stelle. Mit gedrückter linker Maustaste (oder dem Finger) seitlich ziehen = Bereich markieren; Umschalt+Klick = von Cursor bis hier markieren. „Raster ▾“ gilt nur fürs Markieren. Unten der Scrollbalken: ziehen = durch die Aufnahme fahren, daneben klicken = dorthin springen – auch beim Abspielen, die Ansicht springt dann nicht zurück. Takt-Lineal oben anfassen und ziehen = Abspielposition schnell vor/zurück, loslassen = von dort weiterspielen. ←/→ = einen Takt zurück/vor (Umschalt: 4 Takte), auch beim Abspielen. Mausrad = Zoom, Umschalt+Mausrad = verschieben, zwei Finger = zoomen und verschieben.</p>
   <h3>Bearbeiten</h3><p>Ausschneiden, Kopieren, Einfügen (rückt nach hinten), Überschreiben, Löschen, Stille, Nur Markierung. „Beide Spuren“ = gilt für Gitarre und Gesang zusammen. ↶ Zurück / ↷ Vor: bis zu 40 Schritte.</p>
   <h3>⇅ Gesang und Gitarre trennen</h3><p>Gleichzeitig gesungen und gespielt, alles auf einer Spur? Werkzeuge ▾ › „Gesang und Gitarre trennen“: eine KI (Spleeter) trennt die Aufnahme – der Gesang kommt auf „Gesang“, die Gitarre auf „Gitarre“. Beim ersten Mal lädt sie ihr Modell (ca. 50 MB, danach offline). Dauer: etwa so lang wie das Lied, auf schnellen Rechnern kürzer. Unter ⚙ lässt es sich nach jeder Aufnahme automatisch machen. ↶ Zurück holt die gemeinsame Aufnahme. Ganz sauber wird es nie – leise Reste der anderen Spur können bleiben.</p>
   <h3>♪ Tonhöhe bearbeiten (wie Melodyne)</h3><p>Unten dieselben Knöpfe wie im Hauptfenster: ⏮ ▶ (grün) ⏹ 🔁 – Leertaste = Abspielen/Stopp, zweimal schnell = an den Anfang. 🔁 an + Noten wählen (anklicken oder Bereich aufziehen) = dieser Bereich läuft in Schleife. Höhe zoomen: Strg+Mausrad, Mausrad über der Tastatur links oder „Höhe +/−“. 🔊 Vorhören: Maus auf eine Note = sie erklingt sofort (auch beim Hoch-/Runterziehen in der neuen Tonhöhe). Werkzeuge ▾ › „Tonhöhe bearbeiten“: Jede Note erscheint als Blob auf der Tonleiter (links die Töne, Dicke = Lautstärke, Linie = wie gesungen), darüber die Abweichung in Cent (grün ≤ 10, orange ≤ 25, rot darüber). „Korrektur“ zieht stufenlos die ganze Spur zum richtigen Ton (z. B. 80, 90, 95 %), „Schwankung“ glättet Wackeln, Vibrato bleibt. Note in der Mitte anfassen = verschieben (hoch/runter rastet beim Loslassen auf dem Ton ein, mit Alt frei; seitlich = früher/später), am Anfang/Ende ziehen = länger/kürzer, Doppelklick = genau auf den Ton, ↑/↓ = Halbton. Leerfläche ziehen = mehrere wählen, Strg+A = alle. Mausrad = Zoom, Umschalt+Mausrad = verschieben, Alt+Mausrad oder Tastatur links ziehen = höher/tiefer. ▶ hört die Korrektur an (mit der anderen Spur, wenn gewünscht), „Übernehmen“ rechnet sie ein – ↶ Zurück im Hauptfenster holt das Original. Für einstimmiges Material: Gesang, Sprache, einzelne Gitarrentöne (keine Akkorde).</p>
@@ -389,7 +395,10 @@ async function boot() {
     if (e.code === 'Space') { e.preventDefault(); spaceKey(); } else if (e.key === 'r' || e.key === 'R') doRecord('new');
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { if (e.shiftKey ? redo() : undo()) { afterChange(); placeLaneUi(); } }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { if (redo()) { afterChange(); placeLaneUi(); } }
-    else if (e.key === 'Delete' || e.key === 'Backspace') { if (hasSel()) opDelete(); } else if (e.key === 'Escape') closeMenu(); });
+    else if (e.key === 'Delete' || e.key === 'Backspace') { if (hasSel()) opDelete(); } else if (e.key === 'Escape') closeMenu();
+    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && V.state !== 'rec') { e.preventDefault();   /* ←/→ = einen Takt zurueck/vor (Umschalt: 4 Takte), auch beim Abspielen */
+      const bs = barSec() * SR * (e.shiftKey ? 4 : 1), cur = V.state === 'play' ? E.heardPos() : V.pos; V.pos = Math.max(0, Math.min(tlLen(), Math.round(cur + (e.key === 'ArrowRight' ? bs : -bs))));
+      V.follow = true; const x = s2x(V.pos); if (x < 0 || x > CV.W * 0.85) V.v0 = Math.max(0, V.pos / SR - V.span * 0.15); if (V.state === 'play') { V.selA = V.selB = -1; play(true); } redraw(); updUi(); } });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); else wake(); });
   window.addEventListener('pagehide', () => saveNow());
   try {

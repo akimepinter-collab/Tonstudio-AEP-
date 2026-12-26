@@ -92,7 +92,8 @@ function pM(y, g) { return PE.pMid + PE.pRange / 2 - (y - PRUL) / g.rowH; }
 function peTotal() { let e = 0; for (const n of PE.notes) e = Math.max(e, n.e2); return Math.max(P.t[PE.t].L.length, e) / SR + 1; }
 
 /* ---------- Zeichnen ---------- */
-function peLoop() { PE.raf = requestAnimationFrame(peLoop); if (PE.play) { PE.pos = peNow(); const g = peGeom(); const x = pX(PE.pos, g); if (x > g.x0 + g.w * 0.92 || x < g.x0) { PE.v0 = Math.max(0, PE.pos - PE.span * 0.08); } PE.dirty = true; } if (PE.dirty) { PE.dirty = false; peDraw(); } }
+function peLoop() { PE.raf = requestAnimationFrame(peLoop); if (PE.play) { PE.pos = peNow(); const g = peGeom(); const x = pX(PE.pos, g), out = x > g.x0 + g.w * 0.92 || x < g.x0;
+    if (PE.follow === false) { if (!out) PE.follow = true; } else if (out) { PE.v0 = Math.max(0, PE.pos - PE.span * 0.08); } PE.dirty = true; }   /* selbst geschoben: Ansicht bleibt, bis der Abspielkopf wieder sichtbar ist */ if (PE.dirty) { PE.dirty = false; peDraw(); } }
 function peDraw() {
   const cv = PE.cv, dpr = window.devicePixelRatio || 1, W = cv.clientWidth, Hh = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
@@ -173,7 +174,7 @@ function peDown(e) {
   if (e.pointerType === 'touch') { PEP.set(e.pointerId, p); if (PEP.size === 2) { const [a, b] = [...PEP.values()]; PE.drag = { kind: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), span0: PE.span, c: pS((a.x + b.x) / 2, g), cx: (a.x + b.x) / 2 }; return; } }
   if (p.y >= g.H - PSB) { PE.drag = { kind: 'sb', x0: p.x, v0: PE.v0, T: peTotal() }; return; }
   if (p.x < PK) { PE.drag = { kind: 'kb', y0: p.y, m0: PE.pMid }; return; }
-  if (p.y < PRUL) { PE.pos = Math.max(0, pS(p.x, g)); PE.dirty = true; if (PE.play) { peStop(); pePlay(); } return; }
+  if (p.y < PRUL) { const was = !!PE.play; if (was) peStop(); PE.pos = Math.max(0, pS(p.x, g)); PE.follow = true; PE.drag = { kind: 'rul', play: was }; PE.dirty = true; return; }   /* Lineal ziehen = Position verschieben */
   const h = peHit(p.x, p.y);
   if (h) {
     if (e.shiftKey) { PE.sel.has(h.i) ? PE.sel.delete(h.i) : PE.sel.add(h.i); } else if (!PE.sel.has(h.i)) { PE.sel.clear(); PE.sel.add(h.i); }
@@ -193,7 +194,8 @@ function peMove(e) {
   if (!d) { const h = peHit(p.x, p.y); const hv = h ? h.i : -1; PE.cv.style.cursor = h ? (h.zone === 'M' ? 'grab' : 'ew-resize') : (p.x < PK ? 'ns-resize' : 'default');
     if (hv !== PE.hover) { PE.hover = hv; PE.dirty = true; clearTimeout(PE.hvT); if (hv >= 0) PE.hvT = setTimeout(() => { if (PE.hover === hv && !PE.drag) peAudition(hv); }, 110); else peAudStop(); } return; }
   const dx = p.x - (d.x0 || 0), dy = p.y - (d.y0 || 0);
-  if (d.kind === 'sb') { PE.v0 = Math.max(0, Math.min(d.T - PE.span, d.v0 + dx / g.w * d.T)); PE.dirty = true; return; }
+  if (d.kind === 'rul') { PE.pos = Math.max(0, Math.min(peTotal(), pS(p.x, g))); PE.dirty = true; return; }
+  if (d.kind === 'sb') { PE.follow = false; PE.v0 = Math.max(0, Math.min(d.T - PE.span, d.v0 + dx / g.w * d.T)); PE.dirty = true; return; }
   if (d.kind === 'kb') { PE.pMid = d.m0 + dy / g.rowH; PE.dirty = true; return; }
   if (d.kind === 'pan') { PE.v0 = Math.max(0, d.v0 - dx / g.w * PE.span); PE.pMid = d.m0 + dy / g.rowH; PE.dirty = true; return; }
   if (d.kind === 'box') { d.x1 = p.x; d.y1 = p.y; const xa = Math.min(d.x0, d.x1), xb = Math.max(d.x0, d.x1), ya = Math.min(d.y0, d.y1), yb = Math.max(d.y0, d.y1);
@@ -220,6 +222,7 @@ function peMove(e) {
 }
 function peUp(e) {
   PEP.delete(e.pointerId); if (PE.drag && PE.drag.kind === 'pinch') { if (!PEP.size) PE.drag = null; return; }
+  if (PE.drag && PE.drag.kind === 'rul') { const w = PE.drag.play; PE.drag = null; if (w) { const lr = PE.loop; PE.loop = false; pePlay().finally(() => { PE.loop = lr; }); } PE.dirty = true; return; }   /* von hier weiterspielen */
   const d = PE.drag; PE.drag = null; if (!d) return;
   if ((d.kind === 'M') && d.moved) {   /* loslassen: auf den Ton einrasten (Alt = so lassen) */
     for (const b of d.base) { const n = PE.notes[b.j], dm = n.man - b.cur; n.man = Math.abs(dm) < 0.12 ? b.man0 : (e.altKey ? n.man : peTgt(n.man)); }   /* nur waagerecht bewegt: Tonhoehe bleibt wie sie war */
@@ -229,7 +232,7 @@ function peUp(e) {
   PE.dirty = true; peUi();
 }
 function peDbl(e) { const p = pePt(e), h = peHit(p.x, p.y); if (!h) return; peUndoPush(); const sel = PE.sel.has(h.i) ? [...PE.sel] : [h.i]; for (const i of sel) PE.notes[i].man = peTgt(PE.notes[i].c); peChanged(); }
-function peWheel(e) { e.preventDefault(); const g = peGeom(), p = pePt(e);
+function peWheel(e) { e.preventDefault(); const g = peGeom(), p = pePt(e); if (PE.play) PE.follow = false;
   if (e.altKey) { PE.pMid += (e.deltaY > 0 ? -1 : 1) * 2; }
   else if (e.ctrlKey || p.x < PK) {   /* Hoehe zoomen: Strg+Mausrad oder Mausrad ueber der Tastatur links – um die Stelle unter der Maus */
     const m = pM(p.y, g), k = e.deltaY > 0 ? 1.12 : 0.89, nr = Math.max(6, Math.min(72, PE.pRange * k)); const fr = (p.y - PRUL) / (g.H - PRUL - PSB);
