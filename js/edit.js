@@ -106,7 +106,8 @@ async function recordDone(res, cur, mode, metUsed, ciUsed) {
       if (r.tp > -100 && Math.abs(g) >= 0.05) { const k = lin(g), st = tr.R !== tr.L, L = tr.L.slice(), R = st ? tr.R.slice() : L; for (let i = 0; i < L.length; i++) L[i] *= k; if (st) for (let i = 0; i < R.length; i++) R[i] *= k;
         tr.L = L; tr.R = R; tr.ver++; tr.calOk = false; note += ' · lauteste Stelle auf −6 dB (' + (g > 0 ? '+' : '') + g.toFixed(1).replace('.', ',') + ' dB)'; } } catch (e) { } }
   afterChange();
-  if (SET.autoSplit && cur === 1 && mode === 'new') setTimeout(() => toolSplit(1, true), 300);   /* gleichzeitig gesungen + gespielt: automatisch trennen */
+  if (SET.autoSplit && cur === 1 && mode === 'new') setTimeout(() => toolSplit(1, true), 300);
+  else if (SET.autoBest && P.t[cur].kind === 2 && mode === 'new' && res.L.length > SR * 8) setTimeout(() => openBestOf(cur, true), 300);   /* Hoerbuch: durchgesprochen -> Best-of vorschlagen */   /* gleichzeitig gesungen + gespielt: automatisch trennen */
   let pk = 0; for (let i = 0; i < res.L.length; i += 3) { const v = Math.abs(res.L[i]); if (v > pk) pk = v; }
   const pdb = 20 * Math.log10(pk + 1e-9);
   if (pdb < -30) msg('⚠ Die Aufnahme ist sehr leise (lauteste Stelle ' + Math.round(pdb) + ' dB). Mikrofon richtig gewählt? ⚙ Einstellungen.', 1);
