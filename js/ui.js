@@ -403,17 +403,22 @@ async function boot() {
       V.follow = true; const x = s2x(V.pos); if (x < 0 || x > CV.W * 0.85) V.v0 = Math.max(0, V.pos / SR - V.span * 0.15); if (V.state === 'play') { V.selA = V.selB = -1; play(true); } redraw(); updUi(); } });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); else wake(); });
   window.addEventListener('pagehide', () => saveNow());
+  let step = 'Klang-Kern laden';
   try {
     msg('Lade das Tonstudio …');
-    const { module, core } = await Core.load('core.wasm'); E.module = module; E.core = core; await W.start(module);
-    await DB.open(); let ok = false; if (SET.lastProject) ok = await loadProject(SET.lastProject).catch(() => false);
+    const miss = []; if (typeof WebAssembly === 'undefined') miss.push('WebAssembly'); if (!window.indexedDB) miss.push('Speicher (IndexedDB)');
+    if (!(window.AudioContext || window.webkitAudioContext)) miss.push('Audio'); else if (!('audioWorklet' in (window.AudioContext ? AudioContext.prototype : {}))) miss.push('AudioWorklet');
+    if (miss.length) throw new Error('dieser Browser kann ' + miss.join(', ') + ' nicht');
+    const { module, core } = await Core.load('core.wasm'); E.module = module; E.core = core; step = 'Rechen-Worker starten'; await W.start(module);
+    step = 'Songs laden'; await DB.open(); let ok = false; if (SET.lastProject) ok = await loadProject(SET.lastProject).catch(() => false);
     if (!ok) { const l = await DB.list(); if (l.length) ok = await loadProject(l.sort((a, b) => b.changed - a.changed)[0].id); }
     if (!ok) { newProject('Mein Song'); await saveNow(); }
     for (let i = 0; i < 2; i++) if (!P.t[i].fx) P.t[i].fx = core.preset(i === 1 ? 1 : 0, P.bpm);
     E.clicks = core.clicks(SET.metSnd);
     zoomAll(); placeLaneUi(); updUi(); scheduleCal();
     msg('Bereit. Spur antippen (Gesang oben, Gitarre unten), dann ⏺. Kopfhörer mit Kabel benutzen.');
-  } catch (e) { msg('⚠ Das Tonstudio konnte nicht starten: ' + e.message + ' (Chrome aktuell?)', 1); console.error(e); }
+  } catch (e) { const cv = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1], av = (navigator.userAgent.match(/Android ([\d.]+)/) || [])[1];
+    msg('⚠ Das Tonstudio konnte nicht starten – Schritt „' + step + '“: ' + (e && e.message || e) + ' · ' + (cv ? 'Chrome ' + cv : navigator.userAgent.slice(0, 60)) + (av ? ', Android ' + av : '') + '. Bitte diese Zeile abfotografieren.', 1); console.error(e); }
   wake(); requestAnimationFrame(tick);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 }

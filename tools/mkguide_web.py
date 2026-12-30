@@ -9,7 +9,7 @@ import sys
 D='/usr/share/fonts/truetype/dejavu/'
 pdfmetrics.registerFont(TTFont('DV', D+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('DVB', D+'DejaVuSans-Bold.ttf'))
 from reportlab.pdfbase.pdfmetrics import registerFontFamily; registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
-STAND='Stand 30.12.2026, 06:15'
+STAND='Stand 30.12.2026, 08:10'
 N=ParagraphStyle('n', fontName='DV', fontSize=10.3, leading=14.2, spaceAfter=4, textColor=HexColor('#1b2540'))
 B=ParagraphStyle('b', parent=N, leftIndent=12, bulletIndent=2)
 H=ParagraphStyle('h', fontName='DVB', fontSize=14, leading=18, spaceBefore=10, spaceAfter=5, textColor=HexColor('#2b56c6'))
@@ -32,6 +32,7 @@ b('Beim ersten Aufnehmen fragt der Browser nach dem Mikrofon: „Zulassen“. Un
 b('Einmal unter ⚙ „Verzögerung messen“ (Kopfhörer ab, Lautsprecher mittel laut, still sein – es klickt sechsmal). Danach liegt jede Aufnahme genau auf dem Metronom.')
 p('Auf Tablet/Handy: Adresse in Chrome öffnen › Menü ⋮ › „App installieren“.')
 p('<b>Wichtig:</b> Kopfhörer mit Kabel benutzen. Bluetooth hat zu viel Verzögerung.')
+p('<b>Startet es nicht?</b> Unten steht dann eine Zeile mit „Schritt …“ und der Chrome-Version. Chrome im Play Store aktualisieren, die App ganz schließen und neu öffnen. Hilft das nicht: die Zeile abfotografieren und mir schicken. Das Tonstudio läuft ab etwa Chrome 75 (Android-Tablets ab ca. 2019); die Trenn-KI braucht einen neueren Chrome.')
 h('2. Aufnehmen')
 b('Spur anklicken (Gesang oben, Gitarre unten), dann den roten Knopf ●. Nochmal ● oder ■ = fertig. ▶ während der Aufnahme = fertig und gleich anhören.')
 b('Das Mikrofon wird unverändert aufgenommen (kein EQ, kein Limiter). Erst <b>nach</b> der Aufnahme wird die Spur automatisch so angehoben, dass die lauteste Stelle bei <b>−6 dB</b> liegt – nur die Lautstärke, der Klang bleibt gleich. Das gilt für die ganze Spur, damit alte und neue Teile gleich laut bleiben. Abschaltbar unter ⚙.')
