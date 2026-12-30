@@ -153,13 +153,3 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; }
 #pitchEd .petrans { display:flex; align-items:center; justify-content:center; gap:9px; padding:7px 8px; border-top:1px solid var(--line); background:var(--bg); flex-wrap:wrap; }
 #pitchEd .pezoom { display:flex; gap:6px; margin-left:14px; flex-wrap:wrap; }
 
-/* Best-of */
-#boPanel { position:fixed; inset:0; z-index:45; background:rgba(10,18,40,.45); display:flex; align-items:center; justify-content:center; }
-#boPanel .bobox { background:#fff; width:min(980px,96vw); max-height:92vh; display:flex; flex-direction:column; border-radius:14px; overflow:hidden; box-shadow:0 10px 40px rgba(0,0,0,.3); }
-#boPanel .bohead { display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--navy); color:#fff; } #boPanel .bohead h2 { margin:0; font-size:17px; } #boPanel .grow { flex:1; }
-#boPanel .bointro { margin:10px 14px 4px; font-size:13.5px; color:#33405e; }
-#boPanel .boctl { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 14px; font-size:13.5px; } #boPanel .boctl input[type=range] { width:130px; }
-#boPanel .bomute { color:var(--mute); font-size:12.5px; } #boPanel .bosum { padding:6px 14px 8px; font-size:14px; border-bottom:1px solid var(--line); }
-#boPanel .bolist { overflow:auto; padding:6px 10px 12px; } #boPanel .borow { display:grid; grid-template-columns:230px 1fr auto; gap:8px; align-items:center; padding:7px 6px; border-bottom:1px solid #eef1f7; font-size:13.5px; }
-#boPanel .borow.off { opacity:.5; } #boPanel .bobtn { display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; } #boPanel .pill.sm { padding:3px 9px; font-size:12.5px; }
-@media (max-width: 700px) { #boPanel .borow { grid-template-columns:1fr; } #boPanel .bobtn { justify-content:flex-start; } }

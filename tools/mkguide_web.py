@@ -9,7 +9,7 @@ import sys
 D='/usr/share/fonts/truetype/dejavu/'
 pdfmetrics.registerFont(TTFont('DV', D+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('DVB', D+'DejaVuSans-Bold.ttf'))
 from reportlab.pdfbase.pdfmetrics import registerFontFamily; registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
-STAND='Stand 30.12.2026, 08:10'
+STAND='Stand 30.12.2026, 08:25'
 N=ParagraphStyle('n', fontName='DV', fontSize=10.3, leading=14.2, spaceAfter=4, textColor=HexColor('#1b2540'))
 B=ParagraphStyle('b', parent=N, leftIndent=12, bulletIndent=2)
 H=ParagraphStyle('h', fontName='DVB', fontSize=14, leading=18, spaceBefore=10, spaceAfter=5, textColor=HexColor('#2b56c6'))
@@ -44,13 +44,6 @@ b('Den roten Knopf ● drücken. Es kommt <b>immer ein Takt Vorzähler</b>; dabe
 b('Alles <b>vor</b> der Stelle bleibt, alles <b>dahinter</b> wird durch das Neue ersetzt. ↶ Zurück holt die alte Fassung zurück.')
 b('Der lila Knopf (Einfügen) schiebt das Neue dagegen dazwischen – der alte Rest bleibt hinten dran.')
 b('Mit eingeschaltetem Metronom beginnt beides auf der 1 des Takts, ohne Metronom genau an der geklickten Stelle. Steht der Cursor ganz am Anfang, ist es eine komplett neue Aufnahme – ohne Rückfrage; „↶ Zurück“ holt die alte zurück.')
-h('3b. Best-of – einfach durchsprechen')
-p('Du musst bei einem Versprecher nicht mehr stoppen. Sprich einfach durch: Hast du dich versprochen, eine zu lange Pause gemacht oder gefällt dir ein Satz nicht, sag ihn gleich noch einmal – ganz von vorn oder ab dem Wort, an dem es hakte – und sprich dann weiter.')
-b('Am Ende (auf einer Hörbuch-Spur automatisch, sonst über Werkzeuge ▾ › „✂ Best-of“) hört das Programm die Aufnahme durch und findet jede Stelle, an der du neu angefangen hast. Es nimmt jeweils die <b>spätere Fassung</b> und schneidet den früheren Versuch heraus. Zu lange Pausen kürzt es auf die eingestellte „Längste Pause“ (ab Werk 1 Sekunde), aus echtem Raumton, ohne Knacks.')
-b('Alles erscheint erst als Liste: zu jeder Stelle ▶ früher, ▶ später und ▶ Ergebnis (so klingt es nach dem Schnitt). Häkchen weg = Stelle bleibt. Bei zwei vollständigen Fassungen: „lieber die frühere“. Dann „Übernehmen“ – „↶ Zurück“ holt die ungeschnittene Aufnahme zurück.')
-b('„Empfindlichkeit“: vorsichtig = nur ganz sichere Stellen, mutig = großzügiger suchen (dann eher einmal etwas abwählen).')
-b('Tipp für die beste Erkennung: vor dem Neuanfang kurz Luft holen (eine halbe Sekunde Pause) und den Satz mit denselben Worten beginnen wie beim ersten Mal.')
-b('Wichtig: Das Programm vergleicht den Klang, es versteht die Wörter nicht. Es merkt also, <i>dass</i> etwas wiederholt wurde, aber nicht, ob ein Wort falsch war, wenn du es nicht wiederholst. Darum vor dem Übernehmen kurz in die Liste schauen.')
 h('4. Welle, Markieren, Scrollen')
 b('<b>Markieren:</b> linke Maustaste gedrückt halten und seitlich ziehen (am Tablet: mit dem Finger). Umschalt+Klick markiert vom Cursor bis zur Klick-Stelle. Dann z. B. Entf-Taste oder „Löschen“, „Ausschneiden“, „Stille“ …')
 b('„Raster ▾“ gilt nur fürs Markieren und steht ab Werk auf „aus“ (stufenlos). Für Musik kann man es auf Takt, Viertel usw. stellen.')
@@ -86,7 +79,7 @@ b('Die Art steht im Speichern-Menü; ändern unter „Art fürs Mastering änder
 b('„Ohne Mastering“ speichert die Spur so, wie sie klingt. „Mixdown“ (grün) mischt Gitarre und Gesang mit Balance und Wärme fertig (−14 LUFS).')
 p('Die Dateien landen im Download-Ordner. Wichtige Songs zusätzlich so sichern – die Songs selbst liegen im Speicher des Browsers auf diesem Gerät (Song ▾ oben: neu, öffnen, umbenennen, löschen).')
 h('9. Was ich nicht testen konnte')
-p('Getestet habe ich in Chrome mit einem künstlichen Test-Mikrofon und mit einer echten Sprachaufnahme: Aufnehmen, Neu-ab-hier, −6 dB, Markieren, Scrollbalken, Löschen, beide Masterings (Werte mit ffmpeg nachgemessen), Tonhöhen-Editor mit einer künstlichen Gesangsstimme (Noten erkannt, auf wenige Cent korrigiert, verschoben, verlängert), Vorhören, Trennen mit einer Mischung aus Sprache und Band-Musik (deutlich getrennt, Reste bleiben), Best-of mit einer nachgestellten Aufnahme voller Neuanfänge (aus der Hörprobe gebaut, mit veränderter Geschwindigkeit und Lautstärke): alle Stellen gefunden, in der Original-Hörprobe kein Fehlalarm. Echte Neuanfänge klingen unterschiedlicher als meine nachgestellten – das muss sich an deinen Aufnahmen zeigen. Nicht testen konnte ich ein echtes Mikrofon, echte Kopfhörer und die Verzögerung auf deinem Laptop.')
+p('Getestet habe ich in Chrome mit einem künstlichen Test-Mikrofon und mit einer echten Sprachaufnahme: Aufnehmen, Neu-ab-hier, −6 dB, Markieren, Scrollbalken, Löschen, beide Masterings (Werte mit ffmpeg nachgemessen), Tonhöhen-Editor mit einer künstlichen Gesangsstimme (Noten erkannt, auf wenige Cent korrigiert, verschoben, verlängert), Vorhören, Trennen mit einer Mischung aus Sprache und Band-Musik (deutlich getrennt, Reste bleiben). Nicht testen konnte ich ein echtes Mikrofon, echte Kopfhörer und die Verzögerung auf deinem Laptop.')
 def foot(c, d):
     c.saveState(); c.setFont('DV', 8); c.setFillColor(HexColor('#6c7894')); c.drawString(18*mm, 10*mm, 'AEP Tonstudio Lite – Web-App · '+STAND); c.restoreState()
 doc=SimpleDocTemplate(sys.argv[1], pagesize=A4, leftMargin=18*mm, rightMargin=18*mm, topMargin=16*mm, bottomMargin=18*mm, title='AEP Tonstudio Lite – Web-App')
