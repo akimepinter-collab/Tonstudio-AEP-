@@ -9,7 +9,7 @@ import sys
 D='/usr/share/fonts/truetype/dejavu/'
 pdfmetrics.registerFont(TTFont('DV', D+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('DVB', D+'DejaVuSans-Bold.ttf'))
 from reportlab.pdfbase.pdfmetrics import registerFontFamily; registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
-STAND='Stand 01.01.2027, 17:15'
+STAND='Stand 01.01.2027, 17:35'
 N=ParagraphStyle('n', fontName='DV', fontSize=10.3, leading=14.2, spaceAfter=4, textColor=HexColor('#1b2540'))
 B=ParagraphStyle('b', parent=N, leftIndent=12, bulletIndent=2)
 H=ParagraphStyle('h', fontName='DVB', fontSize=14, leading=18, spaceBefore=10, spaceAfter=5, textColor=HexColor('#2b56c6'))
@@ -39,10 +39,10 @@ b('Das Mikrofon wird unverändert aufgenommen (kein EQ, kein Limiter). Erst <b>n
 b('Zeigt der Pegel „ÜBERSTEUERT“, das Mikrofon leiser stellen.')
 b('<b>Metronom lauter/leiser:</b> der Regler 🔊 oben neben „Metronom“ (oder unter ⚙ „Metronom-Lautstärke“), stufenlos von aus bis +18 dB. Ganz oben wird der Klick nicht verzerrt, sondern dichter – er bleibt sauber hörbar, auch wenn laut gesungen oder gespielt wird.')
 h('3. Verspielt oder versprochen? Einfach wieder einsteigen')
-b('<b>Der einfachste Weg – beim Abspielen einsteigen:</b> Spul ein Stück zurück (⏪), drück ▶ und hör dir die Aufnahme an. Kurz vor der Stelle, an der es schiefging, drückst du ⏺ (oder die Taste R). Ab genau dort wird neu aufgenommen – ohne Pause, ohne Vorzähler, die Musik läuft einfach weiter. Alles davor bleibt. ⏹ = fertig. Tipp: einen Tick vor der Stelle drücken, die Aufnahme beginnt etwa 0,2 Sekunden nach dem Druck.')
+b('<b>So steigst du wieder ein (Hände bleiben am Instrument):</b> In die Welle genau an die Stelle klicken, ab der neu aufgenommen werden soll – stufenlos, auch mitten im Takt. Dann ⏺ drücken und die Hände ans Instrument. Es laufen erst <b>2 Takte Vorlauf</b> mit deiner bisherigen Aufnahme (zum Einhören; im letzten Takt klickt der Vorzähler), und ab genau der Cursor-Stelle wird neu aufgenommen. Alles davor bleibt. ⏹ = fertig, „↶ Zurück“ holt die alte Fassung. Wie viel Vorlauf: ⚙ › „Vorlauf beim Neu-Einsteigen“ (1 bis 4 Takte).')
+b('Wer die Hand frei hat, kann auch beim Abspielen einfach ⏺ (oder R) drücken – dann wird ab genau dort weiter aufgenommen, ohne Pause.')
 b('<b>⏪ und ⏩:</b> kurz tippen = einen Takt zurück/vor, gedrückt halten = flüssig spulen (wird immer schneller), zweimal schnell tippen = an den Anfang bzw. ans Ende. Das geht auch beim Abspielen. Auf der Tastatur: ←/→.')
 b('In die Welle genau an die Stelle klicken – der Cursor steht stufenlos dort, wo du klickst (für ganz feines Ansetzen vorher hineinzoomen).')
-b('Oder im Stillstand: in die Welle an die Stelle klicken und ● drücken. Dann kommen <b>zwei Takte Vorlauf</b> mit deiner Aufnahme (im zweiten Takt klickt der Vorzähler), und ab der Stelle geht es neu weiter.')
 b('Alles <b>vor</b> der Stelle bleibt, alles <b>dahinter</b> wird durch das Neue ersetzt. ↶ Zurück holt die alte Fassung zurück.')
 b('Der lila Knopf (Einfügen) schiebt das Neue dagegen dazwischen – der alte Rest bleibt hinten dran.')
 b('Mit eingeschaltetem Metronom beginnt beides auf der 1 des Takts, ohne Metronom genau an der geklickten Stelle. Steht der Cursor ganz am Anfang, ist es eine komplett neue Aufnahme – ohne Rückfrage; „↶ Zurück“ holt die alte zurück.')
