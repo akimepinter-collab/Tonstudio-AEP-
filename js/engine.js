@@ -42,8 +42,10 @@ const E = {
   },
   /* ---- Abspielen ab Zeitleisten-Sample "from"; opts: { end, met, countFrom, countTo, skipTrack } ---- */
   start(from, opts) {
-    opts = opts || {}; this.stopSources();
-    const T0 = this.ctx.currentTime + 0.12; this.T0 = T0; this.p0 = from; this.endS = opts.end || 0;
+    opts = opts || {}; const T0 = this.ctx.currentTime + 0.12;
+    if (opts.handoff) { clearInterval(this.timer); this.timer = null; for (const s of this.srcs) { try { s.stop(T0); } catch (e) { } } this.srcs = []; }   /* nahtlos: Altes laeuft bis genau zum neuen Start */
+    else this.stopSources();
+    this.T0 = T0; this.p0 = from; this.endS = opts.end || 0;
     for (let i = 0; i < 2; i++) { this.nodes[i].fx.port.postMessage({ reset: true }); const t = P.t[i]; if (!t.L || opts.skipTrack === i) continue;
       const b = this.audioBuf(i); const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.nodes[i].g);
       let off = from / SR, when = T0; if (off < 0) { when = T0 - off; off = 0; } if (off < b.duration) { const dur = opts.end ? Math.max(0, (opts.end - Math.max(from, 0)) / SR) : undefined; if (dur === undefined) s.start(when, off); else if (dur > 0) s.start(when, off, dur); this.srcs.push(s); } }
@@ -108,11 +110,15 @@ const E = {
     R.chunks.push({ L: a.slice(), R: b.slice() }); R.len += a.length; R.next += a.length;
     let pk = 0; for (let i = 0; i < a.length; i++) { const v = Math.abs(a[i]); if (v > pk) pk = v; if ((R.len - a.length + i) % 480 === 479) { R.peaks.push(pk); pk = 0; } }
   },
+  /* Position, die in genau 0,12 s (beim naechsten Start) gerade laeuft - fuer nahtloses Einsteigen */
+  handoffPos() { return this.p0 + (this.ctx.currentTime + 0.12 - this.T0) * SR; },
   async startRec(at, p0, opts) {
     await this.openMic();
     const lat = this.rtLatency();
+    if (opts && opts.handoff) { p0 = Math.round(this.handoffPos()); at = p0 + (at || 0); opts.ownTo = at; }
     const T0 = this.start(p0, opts);
     this.rec = { at, p0, T0, lat, chunks: [], len: 0, next: null, stereo: false, peaks: [] };
+    if (opts && opts.handoff) V.pos = at;
     this.recNode.port.postMessage({ start: true });
     return this.rec;
   },
