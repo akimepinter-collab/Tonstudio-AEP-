@@ -9,7 +9,7 @@ import sys
 D='/usr/share/fonts/truetype/dejavu/'
 pdfmetrics.registerFont(TTFont('DV', D+'DejaVuSans.ttf')); pdfmetrics.registerFont(TTFont('DVB', D+'DejaVuSans-Bold.ttf'))
 from reportlab.pdfbase.pdfmetrics import registerFontFamily; registerFontFamily('DV', normal='DV', bold='DVB', italic='DV', boldItalic='DVB')
-STAND='Stand 01.01.2027, 19:10'
+STAND='Stand 01.01.2027, 19:35'
 N=ParagraphStyle('n', fontName='DV', fontSize=10.3, leading=14.2, spaceAfter=4, textColor=HexColor('#1b2540'))
 B=ParagraphStyle('b', parent=N, leftIndent=12, bulletIndent=2)
 H=ParagraphStyle('h', fontName='DVB', fontSize=14, leading=18, spaceBefore=10, spaceAfter=5, textColor=HexColor('#2b56c6'))
@@ -41,6 +41,7 @@ b('<b>Metronom lauter/leiser:</b> der Regler 🔊 oben neben „Metronom“ (ode
 h('3. Verspielt oder versprochen? Einfach wieder einsteigen')
 b('<b>So steigst du wieder ein (Hände bleiben am Instrument):</b> In die Welle genau an die Stelle klicken, ab der neu aufgenommen werden soll – stufenlos, auch mitten im Takt. Dann ⏺ drücken und die Hände ans Instrument. Es laufen erst <b>2 Takte Vorlauf</b> mit deiner bisherigen Aufnahme (zum Einhören; im letzten Takt klickt der Vorzähler), und ab genau der Cursor-Stelle wird neu aufgenommen. Alles davor bleibt. ⏹ = fertig, „↶ Zurück“ holt die alte Fassung. Wie viel Vorlauf: ⚙ › „Vorlauf beim Neu-Einsteigen“ (1 bis 4 Takte).')
 b('<b>Nur ein Stück neu (davor und danach bleibt alles):</b> Mit gedrückter linker Maustaste in der Spur den Bereich markieren, der neu soll. Dann ⏺ drücken (oder den Knopf ⬚ oder die Strg-Taste). Es läuft der Vorlauf, dann wird genau dieser Bereich neu aufgenommen, und am Ende des Bereichs hört die Aufnahme von selbst auf. Nach dem Bereich hörst du wieder deine alte Aufnahme. An beiden Rändern wird weich übergeblendet, nichts verrutscht.')
+b('<b>Bereich per Taktzahl:</b> Neben ⬚ stehen zwei Kästchen „Takt … bis …“. Z. B. 8 und 12 eintippen, Enter – markiert ist dann vom Anfang von Takt 8 bis zum Ende von Takt 12. Markierst du mit der Maus, zeigen die Kästchen die Taktzahlen an. Nach der Bereichs-Aufnahme ist die Markierung von selbst weg; ⏹ entfernt eine Markierung ebenfalls.')
 b('<b>Strg-Taste</b> (kurz drücken, links oder rechts) = Aufnahme an, nochmal = Aufnahme aus. So bleiben die Hände fast am Instrument.')
 b('Wer die Hand frei hat, kann auch beim Abspielen einfach ⏺ (oder R) drücken – dann wird ab genau dort weiter aufgenommen, ohne Pause.')
 b('<b>⏪ und ⏩:</b> kurz tippen = einen Takt zurück/vor, gedrückt halten = flüssig spulen (wird immer schneller), zweimal schnell tippen = an den Anfang bzw. ans Ende. Das geht auch beim Abspielen. Auf der Tastatur: ←/→.')
@@ -57,7 +58,7 @@ b('<b>Beim Abspielen vor- und zurückspulen:</b> oben im Takt-Lineal anfassen un
 b('Mausrad = Zoom, Umschalt+Mausrad = verschieben, „Zoom +/−“, „Alles“, „Auswahl“. Am Tablet: zwei Finger.')
 b('Leertaste = Abspielen/Stopp, zweimal schnell = an den Anfang, R = Aufnahme, Strg+Z / Strg+Y = Zurück/Vor.')
 h('5. Effekte')
-p('Spur-Knöpfe: M = stumm, FX = Effekte an/aus, ▾ = Effekt-Fenster, −/+ = Lautstärke, × = Spur leeren. Kette: Equalizer › Spitzen-Fänger › Wärme › Delay › Hall. Mit und ohne Effekte kommt die Spur immer gleich laut heraus – nur der Klang ändert sich. Presets ▾: eigene Einstellungen speichern; Vorlagen „Gesang – warm &amp; sonor“, „Sprache / Hörbuch“, „Akustikgitarre“.')
+p('Die Spur-Knöpfe stehen links neben der Welle (Gesang oben, Gitarre darunter) und verdecken nichts. Auf den Namen klicken = Spur wählen. M = stumm, FX = Effekte an/aus, ▾ = Effekt-Fenster, −/+ = Lautstärke, × = Spur leeren. Kette: Equalizer › Spitzen-Fänger › Wärme › Delay › Hall. Mit und ohne Effekte kommt die Spur immer gleich laut heraus – nur der Klang ändert sich. Presets ▾: eigene Einstellungen speichern; Vorlagen „Gesang – warm &amp; sonor“, „Sprache / Hörbuch“, „Akustikgitarre“.')
 h('6. Tonhöhe bearbeiten – wie Melodyne')
 p('Werkzeuge ▾ › „♪ Tonhöhe bearbeiten“ öffnet die gewählte Spur in einem großen Fenster. Links stehen die Töne (C3, C#3, D3 …), jede gesungene Note ist ein „Blob“: die Dicke zeigt die Lautstärke, die dunkle Linie darin zeigt, wie die Tonhöhe tatsächlich verläuft (mit Vibrato). Über jedem Blob steht die Abweichung vom nächsten Ton in Cent – grün bis 10 Cent, orange bis 25, rot darüber.')
 b('<b>Ganze Spur:</b> Regler „Korrektur“ stufenlos von 0 bis 100 % (z. B. 80, 90, 95 %) – alle Noten wandern so weit zum richtigen Ton. „Schwankung“ glättet langsames Wackeln innerhalb der Note, das Vibrato bleibt. „Einrasten“: Halbtöne oder die eingestellte Tonart.')

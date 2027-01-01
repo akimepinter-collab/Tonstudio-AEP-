@@ -91,10 +91,12 @@ function draw() {
 }
 function placeLaneUi() {
   const ui = $('laneUi'); ui.innerHTML = ''; if (CV.cv) { CV.W = CV.cv.clientWidth; CV.H = CV.cv.clientHeight; }
-  for (const ln of lanes()) { const i = ln.t, t = P.t[i], d = document.createElement('div'); d.className = 'lanehead' + (V.cur === i ? ' sel' : ''); d.style.top = (ln.y + 5) + 'px';
-    d.innerHTML = `<span class="nm" style="color:${TRK[i].col}">${TRK[i].name}</span><button data-a="m" class="${t.mute ? 'on' : ''}">M</button>
-      <button data-a="fx" class="${t.fxOn ? 'on' : ''}">FX</button><button data-a="fxw">▾</button><button data-a="dn">−</button><span class="db">${t.gainDb > 0 ? '+' : ''}${Math.round(t.gainDb)} dB</span><button data-a="up">+</button>${t.L ? '<button data-a="x" class="x">×</button>' : ''}`;
+  for (const ln of lanes()) { const i = ln.t, t = P.t[i], d = document.createElement('div'); d.className = 'lanehead' + (V.cur === i ? ' sel' : ''); d.style.top = (ln.y + 3) + 'px'; d.style.height = Math.max(30, ln.h - 6) + 'px';
+    /* Spurkopf links neben der Welle (verdeckt nichts): Name, darunter die Knoepfe */
+    d.innerHTML = `<span class="nm" style="color:${TRK[i].col}">${TRK[i].name}</span><span class="row2"><button data-a="m" class="${t.mute ? 'on' : ''}">M</button><button data-a="fx" class="${t.fxOn ? 'on' : ''}">FX</button><button data-a="fxw">▾</button>${t.L ? '<button data-a="x" class="x">×</button>' : ''}</span>
+      <span class="row2"><button data-a="dn">−</button><span class="db">${t.gainDb > 0 ? '+' : ''}${Math.round(t.gainDb)} dB</span><button data-a="up">+</button></span>`;
     d.querySelectorAll('button').forEach(b => b.onclick = (e) => { e.stopPropagation(); laneAct(i, b.dataset.a); });
+    d.onclick = () => { V.cur = i; placeLaneUi(); redraw(); updUi(); };
     d.onpointerdown = (e) => e.stopPropagation(); ui.appendChild(d); }
 }
 async function laneAct(i, a) {
@@ -219,7 +221,7 @@ async function punchIn() {
 async function finishRec() {
   if (V.state !== 'rec') return; lastStop = performance.now(); msg('Speichere die Aufnahme …');
   const res = await E.stopRec(); V.state = 'stop'; updUi();
-  await recordDone(res, V.recT, V.recMode, V.recMet, V.recCi); V.pos = res ? res.at : V.pos; placeLaneUi(); redraw(); updUi();
+  await recordDone(res, V.recT, V.recMode, V.recMet, V.recCi); V.pos = res ? res.at : V.pos; if (V.recMode === 'range') { V.selA = V.selB = -1; rangeBoxUpd(); } placeLaneUi(); redraw(); updUi();
   if (SET.latMs == null && !SET.latAsked) { SET.latAsked = 1; saveSet(); msg($('msg').textContent + '  ·  Tipp: einmal unter ⚙ „Verzögerung messen“ – dann liegt jede Aufnahme genau auf dem Metronom.'); }
   if (V.playAfter) { V.playAfter = false; play(); }
 }
@@ -363,7 +365,7 @@ function openHelp() { const p = $('panel'); p.classList.remove('hidden'); $('ove
   p.innerHTML = `<div class="phead"><h2>Tipps</h2><div class="grow"></div><button class="pill" style="background:#3fbf6f;color:#06240f" id="hDone">Fertig</button></div><div class="pbody help">
   <h3>Aufnehmen</h3><p>Spur antippen (Gesang oben, Gitarre unten), dann den roten Knopf ⏺. Mit Vorzähler oder Metronom beginnt jede Aufnahme auf der 1 eines Takts. Nochmal ⏺ oder ⏹ = fertig. ▶ während der Aufnahme = fertig und gleich anhören. ⬚ = markierten Bereich neu aufnehmen (davor/danach bleibt alles).</p>
   <p><b>Kopfhörer mit Kabel</b> benutzen. Einmal unter ⚙ „Verzögerung messen“ – dann liegt die Aufnahme genau auf dem Metronom. Das Mikrofon-Signal wird unverändert aufgenommen (kein EQ, kein Limiter). Zeigt der Pegel „ÜBERSTEUERT“, das Mikrofon leiser stellen.</p>
-  <h3>Verspielt? Einfach einsteigen</h3><p><b>Nur ein Stück neu:</b> mit gedrückter linker Maustaste den Bereich markieren, dann ⏺ (oder ⬚ oder Strg): Vorlauf, dann wird genau dieser Bereich neu aufgenommen und es hört am Ende von selbst auf – davor und danach bleibt alles. <b>Strg-Taste</b> (kurz drücken) = Aufnahme an/aus. In die Welle genau an die Stelle klicken, ⏺ drücken, Hände ans Instrument: erst laufen 2 Takte deiner Aufnahme als Vorlauf (einstellbar unter ⚙), dann wird ab genau der Cursor-Stelle neu aufgenommen; alles davor bleibt. Mit freier Hand geht auch: beim Abspielen ⏺ (oder R) drücken = ab genau dort weiter aufnehmen. ⏪ ⏩: tippen = einen Takt zurück/vor, gedrückt halten = flüssig spulen (immer schneller), zweimal tippen = an den Anfang/ans Ende.</p>
+  <h3>Verspielt? Einfach einsteigen</h3><p><b>Nur ein Stück neu:</b> mit gedrückter linker Maustaste den Bereich markieren (oder unten „Takt 8 bis 12“ eintippen), dann ⏺ (oder ⬚ oder Strg): Vorlauf, dann wird genau dieser Bereich neu aufgenommen und es hört am Ende von selbst auf – davor und danach bleibt alles. <b>Strg-Taste</b> (kurz drücken) = Aufnahme an/aus. In die Welle genau an die Stelle klicken, ⏺ drücken, Hände ans Instrument: erst laufen 2 Takte deiner Aufnahme als Vorlauf (einstellbar unter ⚙), dann wird ab genau der Cursor-Stelle neu aufgenommen; alles davor bleibt. Mit freier Hand geht auch: beim Abspielen ⏺ (oder R) drücken = ab genau dort weiter aufnehmen. ⏪ ⏩: tippen = einen Takt zurück/vor, gedrückt halten = flüssig spulen (immer schneller), zweimal tippen = an den Anfang/ans Ende.</p>
   <h3>Neu ab einer Stelle</h3><p>Versprochen? In die Welle an die Stelle tippen/klicken, dann ⏺. Es kommen zwei Takte Vorlauf mit deiner Aufnahme (im zweiten klickt der Vorzähler), dann weitersprechen/-spielen. Alles davor bleibt, ab der Stelle wird ersetzt. ↶ Zurück holt die alte Fassung. Mit Metronom startet es auf der 1 des Takts, ohne Metronom genau an der Stelle. Nach jeder Aufnahme wird die Spur so angehoben, dass die lauteste Stelle bei −6 dB liegt (nur die Lautstärke, abschaltbar unter ⚙).</p>
   <h3>Welle</h3><p>Klicken/antippen = Cursor (Raster aus = stufenlos, sonst rastet er auf Takt/Viertel … ein). Takt-Lineal oben: anfassen und nach unten ziehen = größer zoomen, nach oben = kleiner, seitlich = verschieben; nur tippen = Position setzen. Mit gedrückter linker Maustaste (oder dem Finger) seitlich ziehen = Bereich markieren; Umschalt+Klick = von Cursor bis hier markieren. „Raster ▾“ gilt nur fürs Markieren. Unten der Scrollbalken: ziehen = durch die Aufnahme fahren, daneben klicken = dorthin springen – auch beim Abspielen, die Ansicht springt dann nicht zurück. Takt-Lineal oben anfassen und ziehen = Abspielposition schnell vor/zurück, loslassen = von dort weiterspielen. ←/→ = einen Takt zurück/vor (Umschalt: 4 Takte), auch beim Abspielen. Mausrad = Zoom, Umschalt+Mausrad = verschieben, zwei Finger = zoomen und verschieben.</p>
   <h3>Bearbeiten</h3><p>Ausschneiden, Kopieren, Einfügen (rückt nach hinten), Überschreiben, Löschen, Stille, Nur Markierung. „Beide Spuren“ = gilt für Gitarre und Gesang zusammen. ↶ Zurück / ↷ Vor: bis zu 40 Schritte.</p>
@@ -402,7 +404,7 @@ async function boot() {
   new ResizeObserver(() => { redraw(); placeLaneUi(); }).observe($('waveWrap'));
   buildTools();
   $('overlay').onclick = () => { if (!$('menu').classList.contains('hidden')) closeMenu(); };
-  $('tPlay').onclick = () => play(); $('tStop').onclick = () => { if (V.state === 'stop') { V.pos = hasSel() ? V.selA : 0; redraw(); } else stopAll(); };
+  $('tPlay').onclick = () => play(); $('tStop').onclick = async () => { if (V.state === 'stop') { if (hasSel()) { V.pos = V.selA; V.selA = V.selB = -1; } else V.pos = 0; redraw(); updUi(); rangeBoxUpd(); } else { await stopAll(); V.selA = V.selB = -1; redraw(); updUi(); rangeBoxUpd(); } };   /* Stopp = fertig, Markierung weg */
   $('tRec').onclick = () => doRecord('new'); $('tIns').onclick = () => { if (V.state === 'rec') { finishRec(); return; } if (!hasSel()) { msg('Erst mit gedrückter linker Maustaste einen Bereich in der Spur markieren – dann ⬚ (oder ⏺): nur dieser Bereich wird neu aufgenommen, davor und danach bleibt alles.'); return; } doRecord('range'); };
   spoolBtn($('tRew'), -1); spoolBtn($('tFwd'), 1);
   $('tLoop').onclick = () => { V.loop = V.loop ? 0 : 1; msg(V.loop ? 'Schleife an: eine Markierung wird immer wieder gespielt.' : 'Schleife aus.'); updUi(); };
@@ -482,3 +484,11 @@ function spoolBtn(el, dir) {
     if (V.state === 'rec') finishRec(); else doRecord('new'); }, true);
   window.addEventListener('mousedown', () => { if (down) other = true; }, true);
 })();
+
+/* Bereich per Taktzahl: „Takt 8 bis 12“ = vom Anfang von Takt 8 bis zum Ende von Takt 12 */
+function rangeBoxUpd() { const a = $('rgA'), b = $('rgB'); if (!a || document.activeElement === a || document.activeElement === b) return; const bs = barSec() * SR;
+  if (hasSel()) { a.value = Math.floor(V.selA / bs + 1e-6) + 1; b.value = Math.max(+a.value, Math.ceil(V.selB / bs - 1e-6)); } else { a.value = ''; b.value = ''; } }
+function rangeBoxSet() { const a = parseInt($('rgA').value, 10), b = parseInt($('rgB').value || $('rgA').value, 10); if (!(a >= 1)) return; const lo = Math.min(a, b), hi = Math.max(a, b), bs = barSec() * SR;
+  V.selA = Math.round((lo - 1) * bs); V.selB = Math.round(hi * bs); V.pos = V.selA; if (s2x(V.selA) < 0 || s2x(V.selB) > CV.W) { V.v0 = Math.max(0, V.selA / SR - barSec()); V.span = Math.max(V.span, (V.selB - V.selA) / SR + 2 * barSec()); }
+  redraw(); updUi(); msg('Bereich Takt ' + lo + ' bis ' + hi + ' markiert – ⏺ oder ⬚ nimmt genau diesen Bereich neu auf (davor und danach bleibt alles).'); }
+setTimeout(() => { const a = $('rgA'), b = $('rgB'); if (!a) return; [a, b].forEach(x => { x.onchange = rangeBoxSet; x.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { rangeBoxSet(); x.blur(); } }; }); setInterval(rangeBoxUpd, 400); }, 0);
