@@ -77,7 +77,16 @@ async function recordDone(res, cur, mode, metUsed, ciUsed) {
   if (!res || res.L.length < SR / 10) { msg('Die Aufnahme war zu kurz – nichts geändert.'); return; }
   let rec = { L: res.L, R: res.R }; const at = res.at; const old = P.t[cur];
   undoPush(); let t;
-  if (mode === 'replace' && old.L) {   /* ab der Stelle neu: alles davor bleibt, der alte Rest faellt weg */
+  if (mode === 'range' && old.L) {   /* nur der markierte Bereich wird ersetzt – mit echten Ueberblendungen, nichts verschiebt sich */
+    const end = Math.max(at + 1, V.recEnd), oldLen = old.L.length, n = Math.max(oldLen, end), X = Math.round(0.02 * SR), st = (old.R && old.R !== old.L) || (rec.R && rec.R !== rec.L);
+    const L = new Float32Array(n), R = st ? new Float32Array(n) : L, oR = old.R || old.L, rR = rec.R || rec.L, rl = rec.L.length;
+    const O = (i, c) => i < oldLen ? (c ? oR[i] : old.L[i]) : 0, Q = (i, c) => { const k = i - at; return k >= 0 && k < rl ? (c ? rR[k] : rec.L[k]) : 0; };
+    const recEnd = Math.min(end, at + rl);   /* falls zu frueh gestoppt: Rest des Bereichs bleibt alt */
+    for (let i = 0; i < n; i++) { let w;   /* Anteil der neuen Aufnahme */
+      if (i < at - X / 2 || i >= recEnd + X / 2) w = 0; else if (i < at + X / 2) w = 0.5 - 0.5 * Math.cos(Math.PI * (i - at + X / 2) / X); else if (i >= recEnd - X / 2) w = 0.5 + 0.5 * Math.cos(Math.PI * (i - recEnd + X / 2) / X); else w = 1;
+      L[i] = O(i, 0) * (1 - w) + Q(i, 0) * w; if (st) R[i] = O(i, 1) * (1 - w) + Q(i, 1) * w; }
+    t = { L, R }; res.L = res.L.subarray(0, Math.max(0, recEnd - at));
+  } else if (mode === 'replace' && old.L) {   /* ab der Stelle neu: alles davor bleibt, der alte Rest faellt weg */
     const oldLen = old.L.length;
     t = at <= oldLen ? concatT([sliceT(old, 0, at), rec], 0.015) : concatT([old, silenceT(at - oldLen), rec], 0.015);
     if (SET.fade) fadeT(t, 0, FADE_OUT);
@@ -110,7 +119,7 @@ async function recordDone(res, cur, mode, metUsed, ciUsed) {
   let pk = 0; for (let i = 0; i < res.L.length; i += 3) { const v = Math.abs(res.L[i]); if (v > pk) pk = v; }
   const pdb = 20 * Math.log10(pk + 1e-9);
   if (pdb < -30) msg('⚠ Die Aufnahme ist sehr leise (lauteste Stelle ' + Math.round(pdb) + ' dB). Mikrofon richtig gewählt? ⚙ Einstellungen.', 1);
-  else msg((mode === 'insert' ? 'Eingefügt ✓' : mode === 'replace' ? 'Neu ab ' + fmtTime(at / SR) + ' ✓ (davor ist alles geblieben)' : 'Aufgenommen ✓') + ' ' + fmtTime(res.L.length / SR) + (pk >= 0.999 ? ' · ⚠ war übersteuert (rot) – Mikrofon leiser stellen' : '') + note);
+  else msg((mode === 'insert' ? 'Eingefügt ✓' : mode === 'range' ? 'Bereich ' + fmtTime(at / SR) + '–' + fmtTime(V.recEnd / SR) + ' neu aufgenommen ✓ (davor und danach ist alles geblieben)' : mode === 'replace' ? 'Neu ab ' + fmtTime(at / SR) + ' ✓ (davor ist alles geblieben)' : 'Aufgenommen ✓') + ' ' + fmtTime(res.L.length / SR) + (pk >= 0.999 ? ' · ⚠ war übersteuert (rot) – Mikrofon leiser stellen' : '') + note);
 }
 /* Klick-Spur genau so, wie sie gespielt wurde (fuer das Herausrechnen) */
 function clickRef(N, at, ci, met) {

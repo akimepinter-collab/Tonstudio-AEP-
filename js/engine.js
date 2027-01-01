@@ -52,6 +52,8 @@ const E = {
     if (opts.ownTo !== undefined && opts.own !== undefined) {   /* eigene Spur nur im Vorzaehler (Einfuegen) */
       const t = P.t[opts.own]; if (t.L) { const b = this.audioBuf(opts.own); const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.nodes[opts.own].g);
         const off = Math.max(0, from) / SR, dur = Math.max(0, (opts.ownTo - Math.max(0, from)) / SR); if (dur > 0 && off < b.duration) { s.start(T0 + Math.max(0, -from) / SR, off, dur); this.srcs.push(s); } } }
+    if (opts.ownFrom != null && opts.own !== undefined) {   /* nach dem Bereich: eigene Spur wieder hoerbar */
+      const t = P.t[opts.own]; if (t.L) { const b = this.audioBuf(opts.own); const off = opts.ownFrom / SR; if (off < b.duration) { const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.nodes[opts.own].g); s.start(T0 + (opts.ownFrom - from) / SR, off); this.srcs.push(s); } } }
     this.metOpts = { met: !!opts.met, ciFrom: opts.ciFrom != null ? opts.ciFrom : -1, ciTo: opts.ciTo != null ? opts.ciTo : -1 };
     const bf = beatSec() * SR; this.nextBeat = Math.ceil(from / bf - 1e-9);
     clearInterval(this.timer); this.timer = setInterval(() => this.schedule(), 25); this.schedule();
